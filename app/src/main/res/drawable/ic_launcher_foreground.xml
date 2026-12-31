@@ -1,5 +1,8 @@
-<!-- A window seen slightly from the left. It sits half a dp left of the middle, because the taller right side weighs more. -->
+<!-- CRONCH QA: an independent display frame with rotation accents. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF" android:pathData="M35.5,40.5L49.6,38.74V52.7H35.5zM52.2,38.41L71.5,36V52.7H52.2zM35.5,55.3H49.6V69.26L35.5,67.5zM52.2,55.3H71.5V72L52.2,69.59z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:fillColor="#00000000"
+        android:pathData="M40,34L68,34Q73,34 73,39L73,69Q73,74 68,74L40,74Q35,74 35,69L35,39Q35,34 40,34Z" />
+    <path android:fillColor="#F68A35" android:pathData="M40,40L68,40L68,68L40,68Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M44,48L48,48L52,58L55,50L58,50L61,58L65,48L68,48L63,64L59,64L56,56L53,64L49,64Z" />
 </vector>
