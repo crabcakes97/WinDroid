@@ -358,9 +358,9 @@
     <string name="display_resolution_default">下次启动：%1$d × %2$d（默认 16:9）</string>
     <string name="display_resolution_native">下次启动：%1$d × %2$d（原生分辨率）</string>
     <string name="native_resolution">使用设备原生分辨率</string>
-    <string name="native_resolution_about">实验性功能。Windows 10 Mobile 专为 16:9（1440×2560）设计，使用原生比例可能会导致开始屏幕或系统界面缩放及布局异常。下次启动时生效。</string>
-    <string name="extend_cutout">延伸至状态栏与挖孔区域</string>
-    <string name="extend_cutout_about">仅在使用原生分辨率时有效。关闭时（默认），Windows 显示在状态栏和挖孔下方；开启时，Windows 使用整个屏幕高度，部分内容可能被摄像头遮挡。</string>
+    <string name="native_resolution_about">在下次启动 Windows 时使用 Android 系统栏之间的安全区域。原生比例为实验功能，可能导致来宾系统界面布局异常。关闭可恢复 1440×2560。</string>
+    <string name="guest_vibration">允许 Windows 振动</string>
+    <string name="guest_vibration_about">仅在 Android 触摸振动也启用时转发 Windows 的真实马达请求。普通点击不会额外振动。</string>
     <string name="display_restart_message">新分辨率将在下次启动 Windows 时生效。</string>
 
     <!-- Host CPU & OS architecture -->
