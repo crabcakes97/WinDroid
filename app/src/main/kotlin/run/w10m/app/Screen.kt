@@ -15,14 +15,14 @@ import android.view.SurfaceView
 import java.nio.ByteBuffer
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-import kotlin.math.roundToInt
 
 /** Shows the kernel's screen and gives it the touches. */
 class Screen(context: Context) : SurfaceView(context), SurfaceHolder.Callback {
     /** Whether the view is there to be drawn on. */
     var onSeen: (Boolean) -> Unit = {}
-    var onTouch: (ms: Long, fingers: List<String>) -> Unit = { _, _ -> }
-    /** A finger has begun at the foot of the screen, that far from the lower edge in parts of the width, and moves up. */
+    var onTouch: (ms: Long, fingers: List<String>, moveOnly: Boolean) -> Unit = { _, _, _ -> }
+    private val activeFingers = linkedMapOf<Int, Pair<Int, Int>>()
+    /** Upward pull at the foot of the guest screen, retained from .8.0. */
     var onPull: (Float) -> Unit = {}
     private var began = 0f
 
@@ -54,6 +54,7 @@ class Screen(context: Context) : SurfaceView(context), SurfaceHolder.Callback {
         pendingWidth = w
         pendingHeight = h
         if (w == targetWidth && h == targetHeight) return
+        cancelFingers()
         targetWidth = w
         targetHeight = h
         holder.setFixedSize(w, h)
@@ -78,8 +79,8 @@ class Screen(context: Context) : SurfaceView(context), SurfaceHolder.Callback {
     /** As large as the parent allows in the shape of the phone's screen. */
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
         val (w, h) = MeasureSpec.getSize(widthSpec) to MeasureSpec.getSize(heightSpec)
-        val scale = minOf(w.toFloat() / targetWidth, h.toFloat() / targetHeight)
-        setMeasuredDimension((targetWidth * scale).roundToInt(), (targetHeight * scale).roundToInt())
+        val (fitW, fitH) = DisplayGeometry.fit(w, h, targetWidth, targetHeight)
+        setMeasuredDimension(fitW, fitH)
     }
 
     private fun draw() {
@@ -108,6 +109,7 @@ class Screen(context: Context) : SurfaceView(context), SurfaceHolder.Callback {
     }
 
     override fun surfaceDestroyed(h: SurfaceHolder) {
+        cancelFingers()
         val done = CountDownLatch(1)
         handler.post {
             if (window != 0L) Native.close(window)
@@ -122,7 +124,12 @@ class Screen(context: Context) : SurfaceView(context), SurfaceHolder.Callback {
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
         val f = frame ?: return true
-        if (width <= 0 || height <= 0) return true
+        if (width <= 0 || height <= 0 || isLayoutRequested || f.width != targetWidth || f.height != targetHeight) {
+            cancelFingers()
+            return true
+        }
+        if (e.actionMasked == MotionEvent.ACTION_DOWN) cancelFingers()
+        else if (activeFingers.isEmpty()) return true
         val changed = when (e.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> 'd'
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> 'u'
@@ -132,13 +139,32 @@ class Screen(context: Context) : SurfaceView(context), SurfaceHolder.Callback {
         }
         if (e.actionMasked == MotionEvent.ACTION_DOWN) began = e.y
         if (changed == 'm' && began - e.y > height / 80f) onPull((height - began) / width)
-        onTouch(e.eventTime, (0 until minOf(e.pointerCount, 10)).map { i ->
+        val fingers = (0 until minOf(e.pointerCount, 10)).mapNotNull { i ->
+            val id = e.getPointerId(i)
             val state = if (changed == 'c' || i == e.actionIndex) changed else 'm'
-            val x = (e.getX(i) * f.width / width).toInt().coerceIn(0, f.width - 1)
-            val y = (e.getY(i) * f.height / height).toInt().coerceIn(0, f.height - 1)
-            "${e.getPointerId(i)} $state $x $y"
-        })
+            if (state != 'd' && id !in activeFingers) return@mapNotNull null
+            val x = DisplayGeometry.pixel(e.getX(i), width, f.width)
+            val y = DisplayGeometry.pixel(e.getY(i), height, f.height)
+            if (state == 'u' || state == 'c') activeFingers.remove(id)
+            else activeFingers[id] = x to y
+            "$id $state $x $y"
+        }
+        if (fingers.isNotEmpty()) onTouch(e.eventTime, fingers, changed == 'm')
+        if (changed == 'c') cancelFingers()
         return true
+    }
+
+    /** A rotated or resized surface invalidates a gesture's old coordinate space. */
+    fun cancelFingers() {
+        if (activeFingers.isEmpty()) return
+        val cancel = activeFingers.map { (id, pos) -> "$id c ${pos.first} ${pos.second}" }
+        activeFingers.clear()
+        onTouch(android.os.SystemClock.uptimeMillis(), cancel, false)
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldW: Int, oldH: Int) {
+        super.onSizeChanged(w, h, oldW, oldH)
+        if (w != oldW || h != oldH) cancelFingers()
     }
 
     fun release() {

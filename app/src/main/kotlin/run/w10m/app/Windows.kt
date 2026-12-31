@@ -86,13 +86,13 @@ class Windows(private val context: Context) {
 
     /** Whether to use the Android device's portrait resolution instead of the default 1440x2560. Counts from the next start of Windows. */
     var nativeResolution: Boolean
-        get() = choices.getBoolean("native_resolution", false)
+        get() = choices.getBoolean("native_resolution", true)
         set(on) = choices.edit().putBoolean("native_resolution", on).apply()
 
-    /** Whether Windows at the device's own resolution also gets the height of the status bar and camera cutout. */
-    var extendIntoCutout: Boolean
-        get() = choices.getBoolean("extend_into_cutout", false)
-        set(on) = choices.edit().putBoolean("extend_into_cutout", on).apply()
+    /** Host-side switch: no gesture feedback is fabricated; only guest motor requests are forwarded. */
+    var guestVibration: Boolean
+        get() = choices.getBoolean("guest_vibration", true)
+        set(on) = choices.edit().putBoolean("guest_vibration", on).apply()
 
     /** Whether to automatically compile new or modified 32-bit libraries and apps on startup and in background. */
     // Off unless chosen: 1696 of an image's 1799 modules took 13 GB and six and a half minutes in a virtual machine, all before

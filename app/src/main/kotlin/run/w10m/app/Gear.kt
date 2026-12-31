@@ -10,6 +10,7 @@ import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityManager
 import android.widget.FrameLayout
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 
 /**
  * The key for the app's own settings, in Windows' bar of keys, to the right of the search. It is there as long as the bar is, but to be
@@ -46,21 +47,35 @@ class Gear(context: Context, private val look: Look, private val screen: Screen,
             return
         }
         // From the last sign of Windows to the edge.
-        val high = look.epx(Keys.HIGH)
-        val wide = screen.width / 2 - look.epx(Keys.TAKEN)
+        // The host can be landscape while Windows still has portrait guest
+        // dimensions. Scale the gear against the fitted guest, not the
+        // portrait-oriented settings-page metrics.
+        if (screen.width <= 0) return
+        fun guestPx(units: Int): Int =
+            (units * look.shape.unit * screen.width / look.shape.width.toFloat()).roundToInt().coerceAtLeast(1)
+        val high = guestPx(Keys.HIGH)
+        val wide = screen.width / 2 - guestPx(Keys.TAKEN)
         if (wide <= 0) return
         val place = layoutParams as LayoutParams
         if (place.width != wide || place.height != high) {
             place.width = wide
             place.height = high
             layoutParams = place
-            (sign.layoutParams as LayoutParams).rightMargin = (wide - look.epx(Keys.SIGN)) / 2
+        }
+        val icon = sign.layoutParams as LayoutParams
+        val iconSize = guestPx(Keys.SIGN)
+        val margin = (wide-iconSize)/2
+        if (icon.width != iconSize || icon.height != iconSize || icon.rightMargin != margin) {
+            icon.width = iconSize
+            icon.height = iconSize
+            icon.rightMargin = margin
+            sign.layoutParams = icon
         }
         val around = screen.parent as FrameLayout
         x = (around.left + screen.right - wide).toFloat()
         y = (around.top + screen.bottom - high).toFloat()
         // It goes with the bar, and is cut off with it at the lower edge of Windows' screen.
-        sign.translationY = look.epx(bar.down)
+        sign.translationY = bar.down * look.shape.unit * screen.width / look.shape.width.toFloat()
         sign.imageTintList = ColorStateList.valueOf(bar.sign)
         if (visibility != VISIBLE) {
             visibility = VISIBLE

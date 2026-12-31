@@ -7,13 +7,14 @@ import android.os.SystemClock
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.VibratorManager
+import android.provider.Settings
 import android.util.Log
 
 /**
  * The phone's vibration motor for Windows: `V <strength>` turns it on, 1 to 100 percent strong, and `V 0` off
  * (kernel/src/nt/haptics.hpp). Windows keeps the time itself, and has its own switches for what may vibrate.
  */
-class Motor(context: Context) {
+class Motor(private val context: Context) {
     private val vibrator = vibrator(context)
     private val main = Handler(context.mainLooper)
     /** Unless the motor was started anew while this waited for its turn. */
@@ -23,7 +24,15 @@ class Motor(context: Context) {
 
     /** On any thread; on the link's, so that a busy main thread does not make a vibration longer. */
     @Synchronized
-    fun take(line: String) {
+    fun take(line: String, allowed: Boolean = true) {
+        // A global Android touch-vibration preference may change during the session.
+        val androidAllows = runCatching {
+            Settings.System.getInt(context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) != 0
+        }.getOrDefault(false)
+        if (!allowed || !vibrator.hasVibrator() || !androidAllows) {
+            stop()
+            return
+        }
         val strength = line.substringAfter(' ').toIntOrNull() ?: return
         if (strength > 0) return start(strength.coerceAtMost(100))
         val left = since + SHORTEST - SystemClock.uptimeMillis()
