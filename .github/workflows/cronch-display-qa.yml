@@ -1,0 +1,114 @@
+name: CRONCH display QA (no Windows image)
+on:
+  push:
+    branches: [cronch-0.8.0-qa]
+    paths: [".github/workflows/cronch-display-qa.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cronch-0.8.0-qa
+  cancel-in-progress: false
+jobs:
+  qa:
+    if: github.repository == 'crabcakes97/WinDroid' && github.ref == 'refs/heads/cronch-0.8.0-qa'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify exact reviewed 0.8 port and original launcher icon
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor b2c37a0b9022867e6ade2506fe67fe9eadc740cd HEAD
+          git diff --name-only b2c37a0b9022867e6ade2506fe67fe9eadc740cd HEAD | LC_ALL=C sort > "$RUNNER_TEMP/actual"
+          cat <<'FILES' | LC_ALL=C sort > "$RUNNER_TEMP/expected"
+          .github/workflows/cronch-display-qa.yml
+          CRONCH-QA.md
+          app/build.gradle.kts
+          app/probe/DisplayGeometryTest.kt
+          app/src/main/AndroidManifest.xml
+          app/src/main/kotlin/run/w10m/app/DisplayGeometry.kt
+          app/src/main/kotlin/run/w10m/app/Gear.kt
+          app/src/main/kotlin/run/w10m/app/Link.kt
+          app/src/main/kotlin/run/w10m/app/MainActivity.kt
+          app/src/main/kotlin/run/w10m/app/Motor.kt
+          app/src/main/kotlin/run/w10m/app/Screen.kt
+          app/src/main/kotlin/run/w10m/app/Session.kt
+          app/src/main/kotlin/run/w10m/app/SettingsActivity.kt
+          app/src/main/kotlin/run/w10m/app/Windows.kt
+          app/src/main/res/values-zh-rCN/strings.xml
+          app/src/main/res/values/strings.xml
+          app/src/main/res/xml/shortcuts.xml
+          FILES
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          sha256sum -c <<'HASHES'
+          ec9620cc59714d2513c6deb18dbc81f89846583f5403f6dafbffe7a2fba16919  CRONCH-QA.md
+          e5f766b7d46aaa6c2d6eae556fa40340054fee21033bdcce18b947e55e3f9125  app/build.gradle.kts
+          5568940268d0fd4a5cdef06338d5b2623bec6bba72eb7f811ca131238f1a68c8  app/probe/DisplayGeometryTest.kt
+          18ec6dda11dd05f803694258f2910ce788be7d1dcfc15c301880ac2410cffd1d  app/src/main/AndroidManifest.xml
+          2466127c6dd554321cb43cbfc96c3ce815d8d1cf9975887e2f3e8078184d3ffa  app/src/main/kotlin/run/w10m/app/DisplayGeometry.kt
+          e70398f0a280564df3ee59c75d5ac3bb4e3674740cefd10cf752f64a0772b5a5  app/src/main/kotlin/run/w10m/app/Gear.kt
+          61791e661ae0ab52d46ffba5dc5e56e35c0175e628df4a951e399d42a71fe4b8  app/src/main/kotlin/run/w10m/app/Link.kt
+          779473443e7d4b05b1689e6264cfc3dbfb63ddc89c266c9d841e63cae15fe574  app/src/main/kotlin/run/w10m/app/MainActivity.kt
+          961fb0ed61f254f7c71a640efce6628768f1f136bf09694115cf811d10664348  app/src/main/kotlin/run/w10m/app/Motor.kt
+          8d69f1c1af1c44803a11c08abb086aabaafd86ef0d03f90ac99e9a68e86501fb  app/src/main/kotlin/run/w10m/app/Screen.kt
+          e036943e0ad01b67433bc93a19b61dc819f095388c6c28bfa6108cab5cee95b8  app/src/main/kotlin/run/w10m/app/Session.kt
+          addd74bbfecad2a497809a24702586a2d409fe8d9460937ded248819b095e241  app/src/main/kotlin/run/w10m/app/SettingsActivity.kt
+          8a43da17143ebc162b04632a2801617d4796797b29c17de4f559e2fd209a16c4  app/src/main/kotlin/run/w10m/app/Windows.kt
+          e9521eb30471d40febfeec61e6347809e6439cd1c4348f004b91d5f02d88cd65  app/src/main/res/drawable/ic_launcher.xml
+          963a8b461ecf0a6af6e9b4917b2d50f012e6000bc133517793b4af4e06d342de  app/src/main/res/drawable/ic_launcher_foreground.xml
+          5dbd30f1de2e05f4794e56c4d114a298871a8a33c22bc4443db3938534c5d8f8  app/src/main/res/values-zh-rCN/strings.xml
+          b3d9249fbd8c4ba8675d9bd2e0349fd2a181500c4290c6f27a524c50826a29a9  app/src/main/res/values/ic_launcher_background.xml
+          e3cedef1b70b76e58c4c5cbbd8872edb0b262348bddac0c5ba7f031c5dbd844c  app/src/main/res/values/strings.xml
+          564f648801ae890a94355f2b95811522ae572d24b67d17d3309e0eaa33847935  app/src/main/res/xml/shortcuts.xml
+          HASHES
+          grep -F 'getOrElse("v0.7.6")' app/build.gradle.kts
+      - name: Host geometry and input coalescing checks
+        run: |
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/kotlin.zip" https://github.com/JetBrains/kotlin/releases/download/v1.9.24/kotlin-compiler-1.9.24.zip
+          echo "eb7b68e01029fa67bc8d060ee54c12018f2c60ddc438cf21db14517229aa693b  $RUNNER_TEMP/kotlin.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/kotlin.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/kotlinc/bin/kotlinc" app/src/main/kotlin/run/w10m/app/DisplayGeometry.kt app/probe/DisplayGeometryTest.kt -include-runtime -d "$RUNNER_TEMP/display-tests.jar"
+          java -jar "$RUNNER_TEMP/display-tests.jar"
+          python3 scripts/check_tree.py
+      - name: Install original build prerequisites
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq ninja-build
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-linux-android
+      - name: Compile kernel and Android app without Windows image
+        run: |
+          JOBS=$(nproc) kernel/scripts/build.sh
+          cd app
+          ./gradlew --no-daemon assembleRelease -Pw10m.pack=
+      - name: Verify isolated QA APK, signer and absence of image
+        run: |
+          mkdir -p out
+          APK=$(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*-release.apk' | head -n1)
+          test -n "$APK"
+          unzip -tq "$APK"
+          if unzip -Z1 "$APK" | grep -iE '\.w10p$'; then echo "::error::Guest image found"; exit 1; fi
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK" | tee out/certificate.txt
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$APK" | tee out/badging.txt
+          grep -F "package: name='run.w10m.app.cronch' versionCode='27' versionName='0.8.0-cronch1'" out/badging.txt
+          cp "$APK" out/WinDroid-CRONCH-QA.apk
+          (cd out && sha256sum WinDroid-CRONCH-QA.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: WinDroid-CRONCH-QA
+          path: out/
+          retention-days: 1
+          if-no-files-found: error
