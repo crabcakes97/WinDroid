@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Insets
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
@@ -23,7 +24,6 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
-import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -63,15 +63,15 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.BLACK)
             addView(viewport, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             setOnApplyWindowInsetsListener { _, insets ->
-                bars = insets.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars() or WindowInsets.Type.displayCutout()).top
-                placeMenu()
+                safeInsets = insets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                applyViewportInsets()
+                if (::menu.isInitialized && ::black.isInitialized && ::look.isInitialized) placeMenu()
                 insets
             }
         }
         screen.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> placeMenu() }
         setContentView(root)
         pages()
-        window.insetsController?.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
 
         session.page = this
         screen.onSeen = { yes ->
@@ -81,8 +81,8 @@ class MainActivity : Activity() {
             if (session.page === this) session.seen(yes)
             updateSensors()
         }
-        screen.onTouch = { ms, fingers ->
-            if (session.state == Session.State.Running) session.link?.touch(ms, fingers)
+        screen.onTouch = { ms, fingers, moveOnly ->
+            if (session.state == Session.State.Running) session.link?.touch(ms, fingers, moveOnly)
         }
         session.onNewFrame = { f, part ->
             screen.show(f, part)
@@ -138,8 +138,8 @@ class MainActivity : Activity() {
         }
         for (p in listOf(panel, black)) root.addView(p.apply { visibility = View.GONE }, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(guide, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        root.addView(fpsBadge, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.START))
-        root.addView(menu, FrameLayout.LayoutParams(look.epx(48), look.epx(48), Gravity.TOP or Gravity.END))
+        root.addView(fpsBadge, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.LEFT))
+        root.addView(menu, FrameLayout.LayoutParams(look.epx(48), look.epx(48), Gravity.TOP or Gravity.RIGHT))
         root.requestApplyInsets()
         Look.bars(this)
         updateFpsHud()
@@ -148,21 +148,32 @@ class MainActivity : Activity() {
     private fun settings(page: String?) =
         startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.FROM_WINDOWS, true).putExtra(SettingsActivity.PAGE, page))
 
-    /** Android's bar at the top, or what the camera takes of the screen there. */
-    private var bars = 0
+    /** Status and navigation bars stay visible. The content excludes them and all cutouts. */
+    private var safeInsets = Insets.NONE
 
-    /** Beside Windows, where the phone's screen is longer than that of Windows; over it, and hardly to be seen, where it is not. */
+    private fun applyViewportInsets() {
+        val i = safeInsets
+        if (viewport.paddingLeft != i.left || viewport.paddingTop != i.top ||
+            viewport.paddingRight != i.right || viewport.paddingBottom != i.bottom) {
+            viewport.setPadding(i.left, i.top, i.right, i.bottom)
+        }
+    }
+
+    /** Put the gear in an unused safe letterbox margin if there is one, otherwise in the
+     * safe corner of the viewport. Never overlap Android's system bars or a cutout. */
     private fun placeMenu() {
+        if (!::menu.isInitialized || !::black.isInitialized || !::look.isInitialized) return
         val windows = session.state == Session.State.Running
         val onBlack = black.visibility == View.VISIBLE
-        val top = if (session.belowBars) bars else 0
-        if (viewport.paddingTop != top) viewport.setPadding(0, top, 0, 0)
-        val free = (root.height - top - screen.height) / 2
-        val beside = free >= look.epx(40)
-        // Below the camera, if that is in the corner's height and there is room.
-        val menuY = (if (!windows) bars else top + (if (beside) maxOf((free - look.epx(48)) / 2, minOf(bars - top, free - look.epx(48))) else 0)).toFloat()
+        val i = safeInsets
+        val free = (root.height - i.top - i.bottom - screen.height).coerceAtLeast(0) / 2
+        val sideFree = (root.width - i.left - i.right - screen.width).coerceAtLeast(0) / 2
+        val beside = free >= look.epx(48) || sideFree >= look.epx(48)
+        val menuY = (i.top + if (windows && free >= look.epx(48)) (free - look.epx(48)) / 2 else 0).toFloat()
         menu.translationY = menuY
+        menu.translationX = -i.right.toFloat()
         fpsBadge.translationY = menuY
+        fpsBadge.translationX = i.left.toFloat()
         // It is white on black there, whatever Windows' colours are: what is beside Windows' screen is black.
         menu.imageTintList = ColorStateList.valueOf(if (onBlack) Color.WHITE else if (!windows) look.fore else if (beside) 0xBFFFFFFF.toInt() else Color.WHITE)
         menu.background = look.pressed(ColorDrawable(if (windows && !beside) 0x66000000 else 0), if (windows || onBlack) 0x33FFFFFF else look.part(0.2f))
@@ -172,6 +183,17 @@ class MainActivity : Activity() {
     /** The picture has its surface. Android takes it away when nothing of the page is to be seen any more, not for a question over it. */
     private var surfaceReady = false
     private var resumed = false
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (!::screen.isInitialized) return
+        // The activity owns only the host view. The guest remains alive at its boot resolution.
+        screen.cancelFingers()
+        root.requestApplyInsets()
+        root.requestLayout()
+        placeMenu()
+        applyDisplayRefreshRate()
+    }
 
     override fun onMultiWindowModeChanged(inMultiWindow: Boolean, config: Configuration) {
         super.onMultiWindowModeChanged(inMultiWindow, config)
@@ -427,7 +449,7 @@ class MainActivity : Activity() {
         menu.visibility = if (closing) View.GONE else View.VISIBLE
         Look.dress(this, light = look.colors.light && !fullscreen)
         if (fullscreen || s == Session.State.Starting) screen.setResolution(session.sessionWidth, session.sessionHeight)
-        window.insetsController?.apply { if (fullscreen) hide(WindowInsets.Type.systemBars()) else show(WindowInsets.Type.systemBars()) }
+        window.insetsController?.show(WindowInsets.Type.systemBars())
         placeMenu()
         applyDisplayRefreshRate()
         updateFpsHud()

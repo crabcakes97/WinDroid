@@ -397,13 +397,7 @@ class SettingsActivity : Activity() {
                     askRestartForDisplay()
                 }
             }
-            toggle(R.string.extend_cutout, R.string.extend_cutout_about, session.windows.extendIntoCutout) { on ->
-                if (session.windows.extendIntoCutout != on) {
-                    session.windows.extendIntoCutout = on
-                    updateResolutionLabel()
-                    askRestartForDisplay()
-                }
-            }
+            toggle(R.string.guest_vibration, R.string.guest_vibration_about, session.windows.guestVibration, session::setGuestVibration)
             heading(R.string.settings_performance)
             toggle(R.string.aot_auto_compile, R.string.aot_auto_compile_about, session.windows.autoCompileAot) { session.windows.autoCompileAot = it }
             addView(look.text().apply { setText(R.string.aot_precompile) }, look.full(16))
