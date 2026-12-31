@@ -2,6 +2,31 @@
 
 Versions before 0.7.3 were never published; they are listed so that the numbers make sense.
 
+## CRONCH Labs fork
+
+Changes from CRONCH Labs are listed separately from WindySha's upstream release history. CRONCH2–4 are isolated QA branches, not merged into main.
+
+### 0.8.1-cronch4-landscape (QA)
+- Request real guest landscape/portrait dimensions rather than rotate a portrait bitmap; update display configuration, DPI and scanout geometry.
+- Cancel old-coordinate gestures while dimensions change; whole first frame after the mode change.
+- Allow Android app pages to rotate and fit system-bar/cutout insets.
+- Includes all CRONCH3 work. Guest shell and app rotation still needs real-phone testing.
+
+### 0.8.1-cronch3 (QA)
+- Copy newly validated Windows pack to Android Downloads/WinDroid before private cleanup.
+- Batch damage and render on display refresh ticks; keep only one pending frame update.
+- Keep existing installs intact with an isolated QA application ID.
+
+### 0.8.1-cronch2 (QA)
+- Balanced 1080p and Light 720p boot-time guest resolutions; automatic 60 Hz cap for reduced modes.
+- Host touch-move coalescing, safe-area scaling, original WinDroid launcher icon.
+
+### 0.8.1-cronch1 (QA)
+- Port CRONCH host rotation/input, scale, and guest haptics preference work onto upstream 0.8.1.
+- Preserve upstream GPL-3.0 license and original assets; no Windows pack embedded.
+
+## Upstream release history (WindySha)
+
 ## 0.8.1
 
 - **Your Android apps in Windows' list and on Start**: with icons in Windows' style, each in its own colour or all in Windows'. A tap opens the app

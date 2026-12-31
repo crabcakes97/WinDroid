@@ -2,7 +2,9 @@
   <img src="assets/icon.svg" alt="The WinDroid icon: four white tiles on blue" width="96" height="96">
 </p>
 
-<h1 align="center">WinDroid</h1>
+<h1 align="center">WinDroid — CRONCH Labs fork</h1>
+<p align="center"><img src="assets/cronch-labs.svg" alt="WinDroid CRONCH Labs community fork banner" width="900"></p>
+<p align="center"><b>Original WinDroid by <a href="https://github.com/WindySha">WindySha</a></b> · <a href="https://github.com/WindySha/WinDroid">Upstream project</a> · <a href="https://github.com/crabcakes97/WinDroid/releases">CRONCH Labs releases</a></p>
 
 <p align="center">
   Run unmodified Windows 10 Mobile natively on Android, inside an ordinary app.<br>
@@ -18,6 +20,12 @@
 </p>
 
 ---
+
+## CRONCH Labs community fork
+
+This is a GPL-3.0 community fork of WindySha's WinDroid, maintained by [CRONCH Labs / Kyle Hungerford (crabcakes97)](https://github.com/crabcakes97). All upstream history and credits remain intact. WinDroid is WindySha's original project; Everett's [PocketNT](https://github.com/everettjf/PocketNT) provides the original kernel foundation. Thank you to both developers and the upstream contributors.
+
+Our separate [QA branches](https://github.com/crabcakes97/WinDroid/branches) experiment with Android display scaling, safe-area input, haptics controls, more responsive frame pacing, public Downloads image retention and native guest landscape modes. See [our changelog](CHANGELOG.md#cronch-labs-fork) for the separate QA changes. The [CRONCH4 landscape QA branch](https://github.com/crabcakes97/WinDroid/tree/cronch-0.8.1-landscape-qa) contains the latest experiment; it is not part of main yet. The landscape experiment requests actual guest dimensions; Windows shell rotation and device FPS still require on-device testing. Original launcher artwork is unchanged; no Microsoft guest image is bundled.
 
 WinDroid starts the ARM64 edition of Windows 10 Mobile (build 10.0.15254) on an Android phone: from the first service to
 Start, Settings and apps. Microsoft's programs run unchanged and directly on the phone's processor. What is replaced is the
