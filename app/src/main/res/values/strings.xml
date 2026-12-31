@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name" translatable="false">WinDroid</string>
+    <string name="app_name" translatable="false">WinDroid CRONCH QA</string>
     <string name="ask_install">Install Windows</string>
     <string name="ask_install_text">Download the system image %1$s, or import a windows.w10p file that you have already.</string>
     <string name="ask_repair">Windows has to be repaired</string>
@@ -359,9 +359,9 @@
     <string name="display_resolution_default">Next start: %1$d × %2$d (default 16:9)</string>
     <string name="display_resolution_native">Next start: %1$d × %2$d (native)</string>
     <string name="native_resolution">Use native device resolution</string>
-    <string name="native_resolution_about">Experimental. Windows 10 Mobile was designed for 16:9 (1440×2560); native aspect ratios may cause Start screen or Shell scaling and layout quirks. Applies from the next start.</string>
-    <string name="extend_cutout">Extend into status bar &amp; camera cutout</string>
-    <string name="extend_cutout_about">Only with the native resolution. When off (default), Windows stays below the status bar and camera cutout. When on, it uses the full screen height, and the camera may cover a part of it.</string>
+    <string name="native_resolution_about">Use the safe area between Android system bars on the next Windows start. Native aspect ratios are experimental and may cause guest shell layout quirks. Turn off for 1440×2560.</string>
+    <string name="guest_vibration">Allow Windows vibration</string>
+    <string name="guest_vibration_about">Forward genuine Windows motor requests when Android touch vibration is also enabled. No vibration is added to ordinary taps.</string>
     <string name="display_restart_message">The new resolution applies from the next start of Windows.</string>
 
     <!-- Host CPU & OS architecture -->
