@@ -416,4 +416,11 @@
     <string name="android_home_on">把 Windows 用作主屏幕</string>
     <string name="android_home_about">Android 的主屏幕按钮会回到 Windows 的“开始”屏幕。Android 会再询问一次。此后 Windows 会在手机首次解锁后启动，并一直占用内存。</string>
     <string name="pinned_no_apps">请先解除固定：WinDroid 固定时，Android 不会打开其他应用。</string>
+    <string name="memory_reserve_change">Android 内存预留</string>
+    <string name="memory_reserve_auto">自动（原始策略）</string>
+    <string name="memory_reserve_mib">预留 %1$d MiB</string>
+    <string name="memory_reserve_about">提前结束最早挂起的 Windows 应用来预留主机内存。上限为设备内存的三分之一。这不是分配虚拟内存，也不会结束前台应用。重启后生效。</string>
+    <string name="memory_reserve_restart">重启 Windows 以应用内存预留设置。</string>
+    <string name="quiet_background_aot">安静翻译编译</string>
+    <string name="quiet_background_aot_about">仅在 Windows 隐藏且可用内存充足时开始自动后台 ARM32 编译。</string>
 </resources>
