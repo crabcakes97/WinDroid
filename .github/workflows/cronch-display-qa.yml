@@ -1,17 +1,17 @@
 name: CRONCH display QA (no Windows image)
 on:
   push:
-    branches: [cronch-0.8.1-landscape-qa]
+    branches: [cronch-0.8.1-perf5-qa]
     paths: [".github/workflows/cronch-display-qa.yml"]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: cronch-0.8.1-landscape-qa
+  group: cronch-0.8.1-perf5-qa
   cancel-in-progress: false
 jobs:
   qa:
-    if: github.repository == 'crabcakes97/WinDroid' && github.ref == 'refs/heads/cronch-0.8.1-landscape-qa'
+    if: github.repository == 'crabcakes97/WinDroid' && github.ref == 'refs/heads/cronch-0.8.1-perf5-qa'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -28,9 +28,9 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          git merge-base --is-ancestor c604c2436612cbbb57b2fde07ec583cb1831e942 HEAD
-          git diff --name-only c604c2436612cbbb57b2fde07ec583cb1831e942 HEAD | LC_ALL=C sort
-          git diff --exit-code c604c2436612cbbb57b2fde07ec583cb1831e942 HEAD -- app/src/main/res/drawable/ic_launcher.xml app/src/main/res/drawable/ic_launcher_foreground.xml app/src/main/res/values/ic_launcher_background.xml
+          git merge-base --is-ancestor e8036671956926d7c8cc752d49d25671b4f5caa7 HEAD
+          git diff --name-only e8036671956926d7c8cc752d49d25671b4f5caa7 HEAD | LC_ALL=C sort
+          git diff --exit-code e8036671956926d7c8cc752d49d25671b4f5caa7 HEAD -- app/src/main/res/drawable/ic_launcher.xml app/src/main/res/drawable/ic_launcher_foreground.xml app/src/main/res/values/ic_launcher_background.xml
           grep -F 'getOrElse("v0.7.6")' app/build.gradle.kts
       - name: Host geometry and input coalescing checks
         run: |
@@ -41,6 +41,8 @@ jobs:
           java -jar "$RUNNER_TEMP/display-tests.jar"
           "$RUNNER_TEMP/kotlinc/bin/kotlinc" app/src/main/kotlin/run/w10m/app/FrameMailbox.kt app/probe/FrameMailboxTest.kt -include-runtime -d "$RUNNER_TEMP/frame-tests.jar"
           java -jar "$RUNNER_TEMP/frame-tests.jar"
+          g++ -std=c++20 -Wall -Wextra -Werror kernel/tests/memory_policy_host.cpp -o "$RUNNER_TEMP/memory-tests"
+          "$RUNNER_TEMP/memory-tests"
           python3 scripts/check_tree.py
       - name: Install original build prerequisites
         run: |
@@ -65,7 +67,7 @@ jobs:
           if unzip -Z1 "$APK" | grep -iE '\.w10p$'; then echo "::error::Guest image found"; exit 1; fi
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK" | tee out/certificate.txt
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$APK" | tee out/badging.txt
-          grep -F "package: name='run.w10m.app.cronch.landscape' versionCode='32' versionName='0.8.1-cronch4-landscape'" out/badging.txt
+          grep -F "package: name='run.w10m.app.cronch.perf5' versionCode='33' versionName='0.8.1-cronch5-performance'" out/badging.txt
           cp "$APK" out/WinDroid-CRONCH-QA.apk
           (cd out && sha256sum WinDroid-CRONCH-QA.apk > SHA256SUMS.txt)
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump xmltree --file AndroidManifest.xml "$APK" > out/manifest.txt
