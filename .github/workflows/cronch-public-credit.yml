@@ -1,0 +1,47 @@
+name: Update CRONCH public project credits
+on:
+  push:
+    branches: [cronch-0.8.2-integration-ci]
+    paths: [".github/workflows/cronch-public-credit.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  update:
+    if: github.repository == 'crabcakes97/WinDroid' && github.ref == 'refs/heads/cronch-0.8.2-integration-ci'
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Update public maintainer credit and related project link
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'CRONCH Labs'
+          git config user.email 'crabcakes97@users.noreply.github.com'
+          for branch in main cronch-0.8.1-landscape-qa cronch-0.8.1-perf5-qa cronch-0.8.1-perf6-qa cronch-0.8.2-integration-ci cronch-0.8.2-perf7-qa; do
+            git fetch origin "refs/heads/$branch"
+            git checkout --detach FETCH_HEAD
+            python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('README.md')
+          s = p.read_text()
+          s, n = re.subn(r'CRONCH Labs / [^\n\[\]()]+ \(crabcakes97\)', 'CRONCH Labs / RomLord14495 (crabcakes97)', s)
+          assert n == 1, 'Expected one maintainer credit'
+          section = "## Try more apps by CRONCH Labs\n\n- [Lumia Keyboard Reborn](https://github.com/crabcakes97/LumiaKeyboardReborn) — a modern Android keyboard with a Windows Phone soul.\n\n"
+          if '## Try more apps by CRONCH Labs' not in s:
+              assert '## Demo\n' in s
+              s = s.replace('## Demo\n', section + '## Demo\n', 1)
+          p.write_text(s)
+          PY
+            git add README.md
+            if ! git diff --cached --quiet; then
+              git commit -m 'Use public maintainer handle and link Lumia Keyboard Reborn'
+              git push origin "HEAD:refs/heads/$branch"
+            fi
+            echo "Corrected $branch at $(git rev-parse HEAD)"
+          done
