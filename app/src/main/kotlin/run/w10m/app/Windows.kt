@@ -57,6 +57,7 @@ class Windows(private val context: Context) {
     enum class FirstStart { AHEAD, BEGUN, DONE }
 
     private val choices = context.getSharedPreferences("choices", Context.MODE_PRIVATE)
+    val MEMORY_RESERVES = listOf(0, 512, 768, 1024, 1536, 2048, 3072)
 
     /** Whether Start is drawn by the phone's GPU and not by the processor. Counts from the next start of Windows. */
     var gpu: Boolean
@@ -118,6 +119,24 @@ class Windows(private val context: Context) {
     var guestVibration: Boolean
         get() = choices.getBoolean("guest_vibration", true)
         set(on) = choices.edit().putBoolean("guest_vibration", on).apply()
+
+    // Host RAM to leave available before retiring suspended guest apps; 0 = upstream automatic.
+    var memoryReserveMiB: Int
+        get() = choices.getInt("memory_reserve_mib", 0).takeIf { it in MEMORY_RESERVES } ?: 0
+        set(value) { if (value in MEMORY_RESERVES) choices.edit().putInt("memory_reserve_mib", value).apply() }
+
+    var quietBackgroundAot: Boolean
+        get() = choices.getBoolean("quiet_background_aot", true)
+        set(on) = choices.edit().putBoolean("quiet_background_aot", on).apply()
+
+    fun backgroundAotHasHeadroom(): Boolean {
+        val mi = ActivityManager.MemoryInfo()
+        context.getSystemService(ActivityManager::class.java).getMemoryInfo(mi)
+        val mib = 1024L * 1024
+        val reserve = if (memoryReserveMiB == 0) (mi.totalMem / 10).coerceIn(512 * mib, 1536 * mib)
+            else (memoryReserveMiB * mib).coerceAtMost(mi.totalMem / 3)
+        return !mi.lowMemory && mi.availMem > maxOf(mi.threshold, reserve + 512 * mib)
+    }
 
     /** Whether to automatically compile new or modified 32-bit libraries and apps on startup and in background. */
     // Off unless chosen: 1696 of an image's 1799 modules took 13 GB and six and a half minutes in a virtual machine, all before
@@ -968,6 +987,7 @@ class Windows(private val context: Context) {
             // budget.cpp keeps all suspended apps & background tasks alive until real RAM pressure hits.
             environment()["POCKETNT_PROCESSES"] = if (limited) "$PROCESSES" else "0"
             environment()["POCKETNT_SUSPENDED"] = "0"
+            environment()["POCKETNT_MEMORY_RESERVE_MIB"] = memoryReserveMiB.toString()
             if (!Motor.exists(context)) environment()["POCKETNT_MOTOR"] = "0"
             if (limited) environment()["POCKETNT_CANARY"] = spare.mapNotNull(::pidOf).joinToString(",")
             if (verboseLog) environment()["POCKETNT_LOGTIME"] = "1"

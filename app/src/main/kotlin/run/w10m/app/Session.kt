@@ -532,6 +532,9 @@ class Session private constructor(private val context: Context) : Link.Listener 
         }
         if (appInstallPendingSince == 0L || now - appInstallPendingSince < 12_000L) return
         if (bgAotProcess?.isAlive == true) return
+        // Keep queued work pending instead of competing with user-visible animations or memory pressure.
+        if (windows.quietBackgroundAot && visible) return
+        if (!windows.backgroundAotHasHeadroom()) return
         appInstallPendingSince = 0L
         Thread({
             if (round != mine) return@Thread

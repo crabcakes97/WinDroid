@@ -99,6 +99,7 @@ class SettingsActivity : Activity() {
     private lateinit var graphics: View
     private lateinit var refreshValue: TextView
     private lateinit var resolutionValue: TextView
+    private lateinit var memoryReserveValue: TextView
     private lateinit var aotSummary: TextView
     private lateinit var aotButton: Button
 
@@ -526,6 +527,7 @@ class SettingsActivity : Activity() {
         power = look.button()
         refreshValue = look.text(13f, look.soft)
         resolutionValue = look.text(13f, look.soft)
+        memoryReserveValue = look.text(13f, look.soft)
         aotSummary = look.text(13f, look.soft)
         aotButton = look.button(R.string.aot_precompile) { askRebuildAot() }
         return page(Page.SYSTEM, systemBusy) {
@@ -556,6 +558,10 @@ class SettingsActivity : Activity() {
             addView(look.text(13f, look.soft).apply { setText(R.string.guest_resolution_help) }, look.full(8))
             toggle(R.string.guest_vibration, R.string.guest_vibration_about, session.windows.guestVibration, session::setGuestVibration)
             heading(R.string.settings_performance)
+            addView(memoryReserveValue, look.full(8))
+            addView(look.button(R.string.memory_reserve_change) { showMemoryReservePicker() }, look.own(10))
+            addView(look.text(13f, look.soft).apply { setText(R.string.memory_reserve_about) }, look.full(8))
+            toggle(R.string.quiet_background_aot, R.string.quiet_background_aot_about, session.windows.quietBackgroundAot) { session.windows.quietBackgroundAot = it }
             toggle(R.string.aot_auto_compile, R.string.aot_auto_compile_about, session.windows.autoCompileAot) { session.windows.autoCompileAot = it }
             addView(look.text().apply {
                 setText(R.string.aot_precompile)
@@ -923,6 +929,26 @@ class SettingsActivity : Activity() {
         if (session.state == Session.State.Running && !session.settingUp && !same) askPower(restart = true, why = getString(R.string.display_restart_message))
     }
 
+    private fun memoryReserveLabel(value: Int): String =
+        if (value == 0) getString(R.string.memory_reserve_auto) else getString(R.string.memory_reserve_mib, value)
+
+    private fun showMemoryReservePicker() {
+        val w = session.windows
+        val choices = w.MEMORY_RESERVES
+        AlertDialog.Builder(this)
+            .setTitle(R.string.memory_reserve_change)
+            .setSingleChoiceItems(choices.map(::memoryReserveLabel).toTypedArray(), choices.indexOf(w.memoryReserveMiB)) { dialog, which ->
+                val changed = w.memoryReserveMiB != choices[which]
+                w.memoryReserveMiB = choices[which]
+                memoryReserveValue.text = memoryReserveLabel(w.memoryReserveMiB)
+                dialog.dismiss()
+                if (changed && session.state == Session.State.Running && !session.settingUp)
+                    askPower(restart = true, why = getString(R.string.memory_reserve_restart))
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     private fun updateAotSummary() {
         val info = session.windows.aotCacheInfo()
         aotSummary.text = if (info.moduleCount > 0) {
@@ -1047,6 +1073,7 @@ class SettingsActivity : Activity() {
         graphics.showIf(w.gpuDriver())
         updateRefreshLabel()
         updateResolutionLabel()
+        memoryReserveValue.text = memoryReserveLabel(w.memoryReserveMiB)
         updateAotSummary()
         showImage(s)
     }
