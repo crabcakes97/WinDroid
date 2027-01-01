@@ -56,6 +56,8 @@ fi
 
 # Project-built W10MApps service & 6 built-in apps
 copy_file "work/build/w10m-apps/setup.exe" "$OUT/Programs/W10M/setup.exe"
+# Goes into the folders of Windows Phone 8 apps (Xap.kt reads it from the APK)
+copy_file "work/build/driver/phone8/AgHostSvcs.dll"  "$OUT/Programs/W10M/Phone8/AgHostSvcs.dll"
 for app_dir in work/build/w10m-apps/W10M.*; do
   [[ -d "$app_dir" ]] || continue
   while IFS= read -r -d '' f; do

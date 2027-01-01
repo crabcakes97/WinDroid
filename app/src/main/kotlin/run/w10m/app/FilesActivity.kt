@@ -191,7 +191,7 @@ class FilesActivity : Activity() {
         addView(look.icon(R.drawable.ic_files, look.colors.accent), LinearLayout.LayoutParams(epx(24), epx(24)).apply { marginStart = epx(12) })
         addView(look.text(face = Look.Face.SEMIBOLD).apply {
             setText(R.string.files_title)
-            isAccessibilityHeading = true
+            asHeading()
         }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = epx(11) })
         addView(look.iconButton(R.drawable.ic_search, R.string.files_search) {
             toggleFilter(filterBar.visibility != View.VISIBLE)

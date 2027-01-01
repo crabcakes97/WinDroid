@@ -34,7 +34,7 @@ IMAGE_PATHS=(
 # app/overlay/ brings all of them to every installation; each file there was compared with its checksum. The new start of MEDIADATASVC
 # is set by the kernel in older images, too (registry.cpp).
 # Without this a tag would point the app at an image that nobody has published. It is ignored once a newer image is out.
-IMAGE_CHECKED_AT="1441ea09d25a86a9bfd3e78aa16b50b353720535"
+IMAGE_CHECKED_AT="d429b2bbd3b88eb934351f5bd329df20b6eb37a5"
 
 # Resolve owner/repo.
 REPO="${GH_REPO:-}"

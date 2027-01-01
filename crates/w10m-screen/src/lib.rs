@@ -233,6 +233,9 @@ mod android {
     const GL_TRIANGLES: GLenum = 0x0004;
     const GL_TEXTURE_2D: GLenum = 0x0DE1;
     const GL_UNSIGNED_BYTE: GLenum = 0x1401;
+    const GL_FLOAT: GLenum = 0x1406;
+    const GL_ARRAY_BUFFER: GLenum = 0x8892;
+    const GL_STATIC_DRAW: GLenum = 0x88E4;
     const GL_RGBA: GLenum = 0x1908;
     const GL_RGBA8: GLint = 0x8058;
     const GL_LINEAR: GLint = 0x2601;
@@ -280,12 +283,22 @@ mod android {
         fn glGenVertexArrays(n: GLsizei, arrays: *mut GLuint);
         fn glBindVertexArray(array: GLuint);
         fn glDeleteVertexArrays(n: GLsizei, arrays: *const GLuint);
+        fn glGenBuffers(n: GLsizei, buffers: *mut GLuint);
+        fn glBindBuffer(target: GLenum, buffer: GLuint);
+        fn glBufferData(target: GLenum, size: isize, data: *const c_void, usage: GLenum);
+        fn glDeleteBuffers(n: GLsizei, buffers: *const GLuint);
+        fn glVertexAttribPointer(index: GLuint, size: GLint, ty: GLenum, normalized: u8, stride: GLsizei, offset: *const c_void);
+        fn glEnableVertexAttribArray(index: GLuint);
     }
 
+    /// One triangle that covers the window. It comes from a buffer: SwiftShader 4.1 (Android 11) draws nothing, without an error,
+    /// when a shader makes the corners from `gl_VertexID` alone.
+    const CORNERS: [f32; 6] = [-1.0, -1.0, 3.0, -1.0, -1.0, 3.0];
+
     const VERT_SRC: &[u8] = b"#version 300 es\n\
+layout(location = 0) in vec2 p;\n\
 out vec2 v_uv;\n\
 void main() {\n\
-    vec2 p = vec2((gl_VertexID == 1) ? 3.0 : -1.0, (gl_VertexID == 2) ? 3.0 : -1.0);\n\
     v_uv = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5);\n\
     gl_Position = vec4(p, 0.0, 1.0);\n\
 }\n\0";
@@ -374,6 +387,7 @@ void main() {\n\
         prog_pass: GLuint,
         active_prog: GLuint,
         vao: GLuint,
+        corners: GLuint,
         tex: [GLuint; TEX_RING],
         /// Whether the first texture has a whole picture that did not come through a slot.
         tex_ready: bool,
@@ -492,6 +506,12 @@ void main() {\n\
             glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
             glUseProgram(prog_swizzle);
             glBindVertexArray(vao);
+            let mut corners = 0;
+            glGenBuffers(1, &mut corners);
+            glBindBuffer(GL_ARRAY_BUFFER, corners);
+            glBufferData(GL_ARRAY_BUFFER, std::mem::size_of_val(&CORNERS) as isize, CORNERS.as_ptr() as *const c_void, GL_STATIC_DRAW);
+            glVertexAttribPointer(0, 2, GL_FLOAT, 0, 0, ptr::null());
+            glEnableVertexAttribArray(0);
             Some(Self {
                 dpy,
                 surf,
@@ -500,6 +520,7 @@ void main() {\n\
                 prog_pass,
                 active_prog: prog_swizzle,
                 vao,
+                corners,
                 tex,
                 tex_ready: false,
                 tex_idx: 0,
@@ -795,6 +816,7 @@ void main() {\n\
                 self.release_ahb_slots();
                 glDeleteTextures(TEX_RING as GLsizei, self.tex.as_ptr());
                 glDeleteVertexArrays(1, &self.vao);
+                glDeleteBuffers(1, &self.corners);
                 if self.prog_pass != 0 {
                     glDeleteProgram(self.prog_pass);
                 }

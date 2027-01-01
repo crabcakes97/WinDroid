@@ -41,6 +41,7 @@ IMPORT i32 RegDeleteKeyValueW(void*, const char16_t*, const char16_t*);
 IMPORT i32 RegOpenKeyExW(void*, const char16_t*, u32, u32, void**);
 IMPORT i32 RegEnumValueW(void*, u32, char16_t*, u32*, u32*, u32*, void*, u32*);
 IMPORT i32 RegCloseKey(void*);
+IMPORT i32 PackageFamilyNameFromId(const void*, u32*, char16_t*);
 IMPORT i32 RegOpenCurrentUser(u32, void**);
 IMPORT int ImpersonateLoggedOnUser(HANDLE);
 IMPORT int RevertToSelf();
@@ -82,7 +83,6 @@ IMPORT void* CertOpenStore(const char*, u32, void*, u32, const void*);
 IMPORT int CertCloseStore(void*, u32);
 IMPORT int CertAddEncodedCertificateToStore(void*, u32, const u8*, u32, u32, void*);
 IMPORT int CryptStringToBinaryW(const char16_t*, u32, u32, u8*, u32*, u32*, u32*);
-IMPORT HRESULT DMProcessConfigXML(const char16_t*, u32, char16_t**);
 struct FindData { u32 attributes, times[6], size[2], reserved[2]; char16_t name[260], other[14]; u32 room[3]; };
 
 static const char16_t kPublisher[] = u"CN=W10M", kKnown[] = u"Software\\W10M\\Apps";  // the versions registered so far, by name
@@ -623,7 +623,7 @@ static const char16_t kSideloadQueue[] = u"C:\\Data\\Programs\\W10MSideload\\Que
 static const char16_t kSideloadStatus[] = u"C:\\Data\\Programs\\W10MSideload\\Status";
 
 struct InstallJob {
-    Text id, mode, file, loose, deps, loose_deps, cert, pkg_name, pkg_publisher, product_id, anew;
+    Text id, mode, file, loose, deps, loose_deps, cert, pkg_name, pkg_publisher, product_id, anew, capabilities;
 };
 static Text sanitize_line(const Text& s) {
     Letters l; l.reserve(s.size());
@@ -665,6 +665,7 @@ static bool read_job(const Text& path, InstallJob& j) {
         else if (k == u"pkg_name") j.pkg_name = v;
         else if (k == u"pkg_publisher") j.pkg_publisher = v;
         else if (k == u"product_id") j.product_id = v;
+        else if (k == u"capabilities") j.capabilities = v;
     }
     return j.id.size() > 0;
 }
@@ -717,33 +718,6 @@ static HRESULT install_cert_file(const Text& path, Text& err) {
         return last_err ? (HRESULT)(0x80070000u | (last_err & 0xFFFFu)) : E_FAIL;
     }
     return 0;
-}
-static Text xml_escape(const Text& s) {
-    Letters l; l.reserve(s.size() + 8);
-    for (u32 i = 0; i < s.size(); ++i) {
-        char16_t c = s[i];
-        if (c == '&') l << u"&amp;";
-        else if (c == '<') l << u"&lt;";
-        else if (c == '>') l << u"&gt;";
-        else if (c == '"') l << u"&quot;";
-        else l.add(c);
-    }
-    return text_of(l);
-}
-static HRESULT install_xap_csp(const Text& file, const Text& product_id, Text& err) {
-    Text pid = product_id.size() ? product_id : Text(u"{00000000-0000-0000-0000-000000000000}");
-    if (pid.size() && pid[0] != '{') pid = Text(u"{") + pid + u"}";
-    Text xml = Text(u"<wap-provisioningdoc><characteristic type=\"AppInstall\"><characteristic type=\"XapPackage\">")
-        + u"<parm name=\"ProductID\" value=\"" + xml_escape(pid) + u"\"/>"
-        + u"<parm name=\"XapPath\" value=\"" + xml_escape(file) + u"\"/>"
-        + u"<parm name=\"InstanceID\" value=\"{00000000-0000-0000-0000-000000000000}\"/>"
-        + u"<parm name=\"PayloadID\" value=\"{00000000-0000-0000-0000-000000000000}\"/>"
-        + u"</characteristic></characteristic></wap-provisioningdoc>";
-    char16_t* out = nullptr;
-    HRESULT hr = DMProcessConfigXML(xml.data(), 1 /*CFGFLAG_PROCESS*/, &out);
-    if (hr < 0) err = Text(u"DMProcessConfigXML XapPackage failed: 0x") + hex((u32)hr);
-    log(Text(u"XAP CSP ") + file + u" -> " + hex((u32)hr));
-    return hr;
 }
 static HRESULT remove_existing_package(IPackageManager* manager, const Text& pkg_name, const Text& pkg_publisher) {  // the last error, 0: it is not there any more
     HRESULT bad = 0; if (!pkg_name.size()) return bad;
@@ -834,7 +808,7 @@ static u32 list_android_apps(IPackageManager* manager, const InstallJob& j) {  /
     write_job_status(j.id, bad < 0 ? u"error" : u"done", u"done", bad, u"android", text_of(said));
     return restart ? 3 : bad < 0 ? 1 : 0;
 }
-static u32 install_user_job(const Text& job_path) {  // returns 0=ok, 1=failed, 2=xap_needs_csp, 3=see list_android_apps()
+static u32 install_user_job(const Text& job_path) {  // returns 0=ok, 1=failed, 3=see list_android_apps()
     InstallJob j;
     if (!read_job(job_path, j)) return 1;
     auto manager = create<IPackageManager>(u"Windows.Management.Deployment.PackageManager");
@@ -865,18 +839,7 @@ static u32 install_user_job(const Text& job_path) {  // returns 0=ok, 1=failed, 
         }
     }
     Text err;
-    // 2. XAP package: try PackageManager first, signal parent to try DMProcessConfigXML CSP if needed.
-    if (j.mode == u"xap") {
-        write_job_status(j.id, u"running", u"installing_xap", 0, u"xap_pm", u"Installing XAP via PackageManager");
-        HRESULT hr = do_add_package_ex(manager, j.file, kForce, &err);
-        if (hr >= 0) {
-            write_job_status(j.id, u"done", u"done", 0, u"xap_pm", u"Installed");
-            return 0;
-        }
-        write_job_status(j.id, u"running", u"installing_xap", hr, u"xap_csp", err.size() ? err : Text(u"Retrying via XAP CSP"));
-        return 2;
-    }
-    // 3. Direct loose registration (unsigned / MSIX / clamped MinVersion / dev build).
+    // 2. Direct loose registration (unsigned / MSIX / clamped MinVersion / dev build).
     if (j.mode == u"loose" && j.loose.size()) {
         write_job_status(j.id, u"running", u"installing_loose", 0, u"loose", u"Registering unpacked package in developer mode");
         HRESULT hr = do_register_ex(manager, j.loose, kDevForce, &err);
@@ -892,7 +855,7 @@ static u32 install_user_job(const Text& job_path) {  // returns 0=ok, 1=failed, 
         write_job_status(j.id, u"error", u"installing_loose", hr, u"loose", err.size() ? err : u"RegisterPackageAsync failed: 0x" + hex((u32)hr));
         return 1;
     }
-    // 4. Auto / Package mode: try AddPackageAsync first, then conflict-replace, then loose DevelopmentMode fallback.
+    // 3. Auto / Package mode: try AddPackageAsync first, then conflict-replace, then loose DevelopmentMode fallback.
     HRESULT hr = E_FAIL;
     if (j.file.size() && exists(j.file)) {
         write_job_status(j.id, u"running", u"installing_package", 0, u"package", u"Installing package");
@@ -925,6 +888,38 @@ static u32 install_user_job(const Text& job_path) {  // returns 0=ok, 1=failed, 
     }
     write_job_status(j.id, u"error", u"installing_package", hr, u"package", err.size() ? err : u"Installation failed: 0x" + hex((u32)hr));
     return 1;
+}
+// What an app of Windows Phone 8 may use (ID_CAP_IDENTITY_DEVICE and the like) is in its WMAppManifest.xml, and the package that WinDroid
+// makes of such an app has no place for it (docs/research/11-apps.md). Windows keeps it in the registry, in RequiredCapabilities of the
+// package's chamber, which it has made when it registered the package. Here the names are added there. The kernel takes those
+// that are for any app, and no others (nt/secmgr.cpp).
+static void declare(const InstallJob& j) {
+    struct { u32 reserved, architecture; u64 version; const char16_t *name, *publisher, *resource, *hash; } id{0, 0, 0, j.pkg_name.data(), j.pkg_publisher.data(), nullptr, nullptr};
+    char16_t family[70]; u32 n = 70;
+    if (i32 e = PackageFamilyNameFromId(&id, &n, family)) { log(Text(u"capabilities: no such package name, ") + Text::of((u32)e)); return; }
+    const Text key = Text(u"SOFTWARE\\Microsoft\\SecurityManager\\Applications\\") + family;
+    static const char16_t kList[] = u"RequiredCapabilities";
+    List<char16_t> all; u32 size = 0, type = 0;
+    if (!RegGetValueW(kMachine, key.data(), kList, 0x20 /*REG_MULTI_SZ*/, &type, nullptr, &size) && size > 2) {
+        all.reserve(size / 2 + 1);
+        if (!RegGetValueW(kMachine, key.data(), kList, 0x20, &type, all.p, &size)) all.n = size / 2;
+        while (all.n && !all.p[all.n - 1]) --all.n;  // the zeros at the end
+        if (all.n) all.add(0);
+    }
+    auto listed = [&](const Text& name) {
+        for (u32 at = 0; at < all.n;) { Text one(all.p + at); if (one == name) return true; at += one.size() + 1; }
+        return false;
+    };
+    for (u32 from = 0, to; from < j.capabilities.size(); from = to + 1) {
+        int end = j.capabilities.find(u";", from); to = end < 0 ? j.capabilities.size() : (u32)end;
+        Text name = j.capabilities.mid(from, to - from);
+        if (name.find(u"ID_CAP_") || listed(name)) continue;
+        for (u32 i = 0; i < name.size(); ++i) all.add(name[i]);
+        all.add(0);
+    }
+    all.add(0);
+    i32 e = RegSetKeyValueW(kMachine, key.data(), kList, 7 /*REG_MULTI_SZ*/, all.p, 2 * all.n);
+    log(Text(u"capabilities of ") + family + u": " + j.capabilities + u" -> " + Text::of((u32)e));
 }
 static bool has_queued_jobs() {
     FindData f; HANDLE h = FindFirstFileW((Text(kSideloadQueue) + u"\\*.job").data(), &f);
@@ -979,17 +974,7 @@ static void process_install_queue(HANDLE token, void* environment) {
         } else {
             write_job_status(j.id, u"error", u"init", E_FAIL, u"none", u"Could not start installer in user session");
         }
-        if (code == 2 && j.mode == u"xap") {
-            // Fallback to AppInstallCSP XapPackage as SYSTEM.
-            Text xerr;
-            HRESULT xhr = install_xap_csp(j.file, j.product_id, xerr);
-            if (xhr >= 0) {
-                write_job_status(j.id, u"done", u"done", 0, u"xap_csp", u"Installed (XAP CSP)");
-                code = 0;
-            } else {
-                write_job_status(j.id, u"error", u"installing_xap", xhr, u"xap_csp", xerr);
-            }
-        }
+        if (!android && code == 0 && j.capabilities.size()) declare(j);
         if (android ? code == 3 : code == 0) any_installed = true;  // new Android apps are listed without it
         if (android && j.pkg_name.size()) room = true;
         DeleteFileW(job_path.data());

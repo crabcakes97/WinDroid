@@ -8,7 +8,6 @@ import android.content.Intent
 import android.graphics.Typeface
 import android.os.Build
 import android.provider.Settings
-import android.view.WindowInsets
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -27,7 +26,7 @@ class Guide(private val activity: Activity, private val look: Look, private val 
         addView(page)
         // It ends above Android's keys: a link under them could not be tapped.
         setOnApplyWindowInsetsListener { v, insets ->
-            v.setPadding(0, 0, 0, insets.getInsets(WindowInsets.Type.systemBars()).bottom)
+            v.setPadding(0, 0, 0, Bars.below(v, insets))
             insets
         }
     }

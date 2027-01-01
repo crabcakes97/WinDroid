@@ -69,7 +69,7 @@ fn open(e: &Ear) -> Result<Open<'_>, i32> {
         AAudioStreamBuilder_setSampleRate(b, 48000);
         AAudioStreamBuilder_setChannelCount(b, 2);
         AAudioStreamBuilder_setFormat(b, I16);
-        AAudioStreamBuilder_setInputPreset(b, GENERIC);
+        choose(c"AAudioStreamBuilder_setInputPreset", b, GENERIC);
         AAudioStreamBuilder_setDataCallback(b, heard, who);
         AAudioStreamBuilder_setErrorCallback(b, failed, who);
         let mut s = null_mut();

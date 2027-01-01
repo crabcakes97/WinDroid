@@ -1,6 +1,7 @@
 package run.w10m.app
 
 import android.Manifest
+import android.annotation.TargetApi
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -54,10 +55,14 @@ class Wifi(private val context: Context) {
     private var used: Net? = null
     private var networks: ConnectivityManager.NetworkCallback? = null
 
-    private inner class Networks : ConnectivityManager.NetworkCallback(FLAG_INCLUDE_LOCATION_INFO) {
+    private inner class Networks : ConnectivityManager.NetworkCallback {
+        constructor() : super()
+        @TargetApi(31) constructor(flags: Int) : super(flags)
+
         override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
             if (networks !== this) return
-            val info = capabilities.transportInfo as? WifiInfo ?: return
+            @Suppress("DEPRECATION") // before version 12 a network does not say it itself
+            val info = (if (Build.VERSION.SDK_INT >= 31) capabilities.transportInfo as? WifiInfo else wifi.connectionInfo) ?: return
             // While nobody sees the app, Android leaves out the name again, of a network that is still the same.
             val before = used?.name.takeIf { network == this@Wifi.network }
             this@Wifi.network = network
@@ -166,7 +171,7 @@ class Wifi(private val context: Context) {
     private fun listen() {
         networks?.let(connectivity::unregisterNetworkCallback)
         val wanted = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
-        networks = Networks().also { connectivity.registerNetworkCallback(wanted, it, main) }
+        networks = (if (Build.VERSION.SDK_INT >= 31) Networks(ConnectivityManager.NetworkCallback.FLAG_INCLUDE_LOCATION_INFO) else Networks()).also { connectivity.registerNetworkCallback(wanted, it, main) }
     }
 
     private fun say() {
@@ -207,11 +212,19 @@ class Wifi(private val context: Context) {
         }
     }
 
-    private fun security(info: WifiInfo) = when (info.currentSecurityType) {
-        WifiInfo.SECURITY_TYPE_OPEN, WifiInfo.SECURITY_TYPE_OWE -> 0
-        WifiInfo.SECURITY_TYPE_EAP, WifiInfo.SECURITY_TYPE_EAP_WPA3_ENTERPRISE,
-        WifiInfo.SECURITY_TYPE_EAP_WPA3_ENTERPRISE_192_BIT, WifiInfo.SECURITY_TYPE_PASSPOINT_R1_R2, WifiInfo.SECURITY_TYPE_PASSPOINT_R3 -> 2
-        else -> 1
+    private fun security(info: WifiInfo): Int {
+        // Before version 12 only the list of those around says it; most have a password.
+        if (Build.VERSION.SDK_INT < 31) return try {
+            wifi.scanResults.firstOrNull { it.BSSID == info.bssid }?.let(::security)
+        } catch (_: SecurityException) {
+            null
+        } ?: 1
+        return when (info.currentSecurityType) {
+            WifiInfo.SECURITY_TYPE_OPEN, WifiInfo.SECURITY_TYPE_OWE -> 0
+            WifiInfo.SECURITY_TYPE_EAP, WifiInfo.SECURITY_TYPE_EAP_WPA3_ENTERPRISE,
+            WifiInfo.SECURITY_TYPE_EAP_WPA3_ENTERPRISE_192_BIT, WifiInfo.SECURITY_TYPE_PASSPOINT_R1_R2, WifiInfo.SECURITY_TYPE_PASSPOINT_R3 -> 2
+            else -> 1
+        }
     }
 
     /** Android has it in quotes, or if it is no text, its bytes in hexadecimal digits. */

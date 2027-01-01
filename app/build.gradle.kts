@@ -9,9 +9,9 @@ plugins {
 val top: File = rootDir.parentFile
 providers.gradleProperty("w10m.build").orNull?.let { layout.buildDirectory = top.resolve(it) }
 
-val appVersion = providers.gradleProperty("w10m.versionName").getOrElse("0.8.1-cronch6-performance")
+val appVersion = providers.gradleProperty("w10m.versionName").getOrElse("0.8.2-cronch7-performance")
 // A release has a higher one than its betas, or the app would not offer it to those who have a beta.
-val appVersionCode = providers.gradleProperty("w10m.versionCode").map(String::toInt).getOrElse(34)
+val appVersionCode = providers.gradleProperty("w10m.versionCode").map(String::toInt).getOrElse(35)
 // GitHub Release hosting the matching windows.w10p image and app self-updates for this APK.
 // Bump w10m.imageTag (or the default below) when a release ships a new windows.w10p;
 // keep it pinned to the previous tag for APK/kernel/overlay-only updates so users do not re-download unchanged images.
@@ -32,8 +32,8 @@ android {
     ndkVersion = ndkVer // the compiler and linker of the crates, and to strip the executables
 
     defaultConfig {
-        applicationId = "run.w10m.app.cronch.perf6"
-        minSdk = 31
+        applicationId = "run.w10m.app.cronch.perf7"
+        minSdk = 28
         // Not 28, which would allow execve() and execmod for files of the app: see docs/research/05-app-packaging.md.
         targetSdk = minOf(36, compileSdkVer)
         versionCode = appVersionCode
@@ -93,13 +93,13 @@ abstract class Cargo @Inject constructor(private val exec: ExecOperations) : Def
         // The only directory there is the one for this computer: darwin-x86_64, linux-x86_64, windows-x86_64.
         val tools = ndk.get().dir("toolchains/llvm/prebuilt").asFile.listFiles().orEmpty().map { it.resolve("bin") }.firstOrNull { it.isDirectory }
             ?: throw GradleException("no compiler in the NDK ${ndk.get()}")
-        val clang = tools.resolve(if (isWin) "aarch64-linux-android31-clang.cmd" else "aarch64-linux-android31-clang").path
-        val clangxx = tools.resolve(if (isWin) "aarch64-linux-android31-clang++.cmd" else "aarch64-linux-android31-clang++").path
+        val clang = tools.resolve(if (isWin) "aarch64-linux-android27-clang.cmd" else "aarch64-linux-android27-clang").path
+        val clangxx = tools.resolve(if (isWin) "aarch64-linux-android27-clang++.cmd" else "aarch64-linux-android27-clang++").path
         val ar = tools.resolve(if (isWin) "llvm-ar.exe" else "llvm-ar").path
         exec.exec {
             workingDir = crate.get().asFile
             commandLine(cargo.path, "build", "--release", "--locked", "--target", "aarch64-linux-android")
-            // Before what ~/.cargo/config.toml says, so that every computer builds the same. 31 is minSdk.
+            // Before what ~/.cargo/config.toml says, so that every computer builds the same. 27 is minSdk.
             environment("CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER", clang)
             environment("CC_aarch64_linux_android", clang)
             environment("CXX_aarch64_linux_android", clangxx)

@@ -650,8 +650,7 @@ static NTSTATUS present_composed(u64 p, u32 flags, const std::shared_ptr<Object>
             const u32* in = gp<u32>(src->memory + u64(y) * a.pitch);
             u32* out = f->pixels.data() + size_t(y) * a.width;
             if (!rgba) std::copy(in + r.left, in + std::max(r.left, r.right), out + r.left);
-            else
-                for (i32 x = r.left; x < r.right; ++x) out[x] = (in[x] & 0xFF00FF00) | (in[x] >> 16 & 0xFF) | (in[x] & 0xFF) << 16;
+            else if (r.right > r.left) swizzle_rb_copy(out + r.left, in + r.left, static_cast<size_t>(r.right - r.left));
         }
     }
     f->opaque = a.format == 88;

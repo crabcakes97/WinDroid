@@ -120,10 +120,10 @@ class Windows(private val context: Context) {
             .putBoolean("native_resolution", mode == GuestResolutionMode.NATIVE)
             .apply()
 
-    /** Host-side switch: no gesture feedback is fabricated; only guest motor requests are forwarded. */
-    var guestVibration: Boolean
-        get() = choices.getBoolean("guest_vibration", true)
-        set(on) = choices.edit().putBoolean("guest_vibration", on).apply()
+    /** Native mode may optionally extend into the top cutout. */
+    var extendIntoCutout: Boolean
+        get() = choices.getBoolean("extend_into_cutout", false)
+        set(on) = choices.edit().putBoolean("extend_into_cutout", on).apply()
 
     // Host RAM to leave available before retiring suspended guest apps; 0 = upstream automatic.
     var memoryReserveMiB: Int
@@ -142,6 +142,11 @@ class Windows(private val context: Context) {
             else (memoryReserveMiB * mib).coerceAtMost(mi.totalMem / 3)
         return !mi.lowMemory && mi.availMem > maxOf(mi.threshold, reserve + 512 * mib)
     }
+
+    /** Whether Windows may use the phone's vibration motor. */
+    var guestVibration: Boolean
+        get() = choices.getBoolean("guest_vibration", true)
+        set(on) = choices.edit().putBoolean("guest_vibration", on).apply()
 
     /** Whether to automatically compile new or modified 32-bit libraries and apps on startup and in background. */
     // Off unless chosen: 1696 of an image's 1799 modules took 13 GB and six and a half minutes in a virtual machine, all before

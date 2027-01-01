@@ -1,5 +1,7 @@
 // System information, time, locale, the object directory and miscellaneous services.
 #include <fcntl.h>
+#include <sys/file.h>
+#include <sys/random.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -1024,11 +1026,50 @@ NTSYS(NtUnloadDriver) { return st::OBJECT_NAME_NOT_FOUND; }
 
 // ---- firmware ------------------------------------------------------------------------------
 //
-// It has no variables and no boot entries, and cannot be given any. bcd.dll compares the entries with the boot
-// configuration whenever a program opens that, and goes on when there are none.
+// It has no boot entries, and cannot be given any. bcd.dll compares the entries with the boot configuration whenever a
+// program opens that, and goes on when there are none.
+//
+// Of variables it has one, and that for one reader: bnservice.dll, the service that tells Windows Phone 8 apps an id of the
+// phone (HostInformation.PublisherHostId, DeviceExtendedProperties), which it makes of this one and the app's publisher.
+// Without it those calls fail, and a game that does not expect that ends at its start (docs/research/11-apps.md). The id is no id
+// of the phone: 32 random bytes of this installation, kept beside the drive. Others that ask, content protection in mf.dll among
+// them, are told that there is no such variable, as before.
+
+static bool device_id(u8 (&id)[32]) {
+    const int fd = ::open((fs_root() + ".id").c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+    if (fd < 0) return false;
+    bool ok = flock(fd, LOCK_EX) == 0;
+    if (ok && pread(fd, id, sizeof id, 0) != sizeof id)
+        ok = getrandom(id, sizeof id, 0) == sizeof id && pwrite(fd, id, sizeof id, 0) == sizeof id && fsync(fd) == 0;
+    ::close(fd);
+    return ok;
+}
+
+// The host of bnservice.dll, by its command line: the registry has the services of that group start with this one.
+static bool tells_apps_the_phone() { return process().command_line == u"C:\\Windows\\System32\\svchost.exe -k WPTCBNoNetwork"; }
 
 NTSYS(NtQuerySystemEnvironmentValue) { return 0xC0000100; }  // STATUS_VARIABLE_NOT_FOUND
-NTSYS(NtQuerySystemEnvironmentValueEx) { return 0xC0000100; }
+NTSYS(NtQuerySystemEnvironmentValueEx) {
+    const u64 name = c.arg(0), vendor = c.arg(1), value = c.arg(2), length = c.arg(3), attributes = c.arg(4);
+    auto& as = AddressSpace::get();
+    if (!as.readable(vendor, 16) || !as.writable(length, 4) || (attributes && !as.writable(attributes, 4))) return st::ACCESS_VIOLATION;
+    // {77fa9abd-0359-4d32-bd60-28f4e78f784b}, Microsoft's own variables
+    constexpr u8 kMicrosoft[16] = {0xbd, 0x9a, 0xfa, 0x77, 0x59, 0x03, 0x32, 0x4d, 0xbd, 0x60, 0x28, 0xf4, 0xe7, 0x8f, 0x78, 0x4b};
+    if (std::memcmp(gp<void>(vendor), kMicrosoft, 16) != 0 || read_ustr(name) != u"DeviceID" || !tells_apps_the_phone())
+        return 0xC0000100;
+    u8 id[32];
+    const u32 room = *gp<u32>(length);
+    *gp<u32>(length) = sizeof id;
+    if (!value || room < sizeof id) return st::BUFFER_TOO_SMALL;
+    if (!as.writable(value, sizeof id)) return st::ACCESS_VIOLATION;
+    if (!device_id(id)) {
+        PN_INFO("[firmware] no id for the phone: %s", strerror(errno));
+        return 0xC0000100;
+    }
+    std::memcpy(gp<void>(value), id, sizeof id);
+    if (attributes) *gp<u32>(attributes) = 7;  // kept, and there both at the start and later
+    return st::SUCCESS;
+}
 NTSYS(NtSetSystemEnvironmentValue) { return st::NOT_SUPPORTED; }
 NTSYS(NtSetSystemEnvironmentValueEx) { return st::NOT_SUPPORTED; }
 static NTSTATUS empty_list(u64 length) {

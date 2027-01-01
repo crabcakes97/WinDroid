@@ -384,7 +384,8 @@ class AndroidApps(private val context: Context, private val session: Session) {
             uninstalls = null
         } else if (uninstalls == null) {
             val dir = AppPackages(session.windows.drive).installed ?: return
-            uninstalls = object : FileObserver(dir, DELETE or MOVED_FROM) {
+            @Suppress("DEPRECATION") // the way that Android 8 and 9 have as well
+            uninstalls = object : FileObserver(dir.path, DELETE or MOVED_FROM) {
                 // Also when Windows has put a newer version in the place of one: then there is nothing to do.
                 override fun onEvent(event: Int, name: String?) {
                     if (name?.startsWith(Group.NAME, ignoreCase = true) == true) main.post { if (!busy) soon(4000) }

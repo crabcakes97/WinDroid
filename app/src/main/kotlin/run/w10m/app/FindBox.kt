@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
@@ -33,7 +34,7 @@ class FindBox(context: Context, private val look: Look, hint: Int, changed: (Str
         includeFontPadding = false
         gravity = Gravity.CENTER_VERTICAL
         highlightColor = look.colors.accent and 0xFFFFFF or 0x66000000
-        setTextCursorDrawable(GradientDrawable().apply {
+        if (Build.VERSION.SDK_INT >= 29) setTextCursorDrawable(GradientDrawable().apply {
             setColor(Color.BLACK)
             setSize(look.epx(1), 0)
         })

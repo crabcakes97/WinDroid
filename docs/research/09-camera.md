@@ -291,8 +291,9 @@ that Windows loads only at that moment, and the library was not there.
 - The same is done for EFS (Action Center asks it each time it opens or closes) and for bssvc, the service for the notifications and
   background tasks of Windows Phone 8 apps. Its client, BNSClient.dll, got 800706D9 (no such interface) before. Now the service starts
   when it is asked and answers after 80 ms; it does not start by itself, and there is no process more. [measured on the VM] An
-  app that asks it for the phone's id gets an error all the same: the id would come from the firmware's variable `DeviceID`. This
-  kernel leaves that out on purpose, because content protection in mf.dll asks for the same id. [from names and import tables]
+  app that asks it for the phone's id got an error all the same: the id comes from the firmware's variable `DeviceID`, which was
+  left out because content protection in mf.dll asks for the same id [from names and import tables]. Now this service gets one,
+  a random one, and nobody else does (11, section 8.4).
 - **Still so**: bthserv, lfsvc, NetSetupSvc, SEMgrSvc and wehsvc have the same gap (bthserv and NetSetupSvc are disabled
   anyway). Nobody has tried what happens when the others start, so they are left alone. The image builder still makes the gap.
 

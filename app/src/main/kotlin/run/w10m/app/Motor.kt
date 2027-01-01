@@ -6,15 +6,16 @@ import android.os.Handler
 import android.os.SystemClock
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
+import android.os.Vibrator
 import android.os.VibratorManager
-import android.provider.Settings
 import android.util.Log
 
 /**
  * The phone's vibration motor for Windows: `V <strength>` turns it on, 1 to 100 percent strong, and `V 0` off
- * (kernel/src/nt/haptics.hpp). Windows keeps the time itself, and has its own switches for what may vibrate.
+ * (kernel/src/nt/haptics.hpp). Windows keeps the time itself, and has its own switches for ringing and the navigation bar;
+ * `enabled`, the switch in this app's settings, is for all of it.
  */
-class Motor(private val context: Context) {
+class Motor(context: Context, private var enabled: Boolean) {
     private val vibrator = vibrator(context)
     private val main = Handler(context.mainLooper)
     /** Unless the motor was started anew while this waited for its turn. */
@@ -24,19 +25,19 @@ class Motor(private val context: Context) {
 
     /** On any thread; on the link's, so that a busy main thread does not make a vibration longer. */
     @Synchronized
-    fun take(line: String, allowed: Boolean = true) {
-        // A global Android touch-vibration preference may change during the session.
-        val androidAllows = runCatching {
-            Settings.System.getInt(context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) != 0
-        }.getOrDefault(false)
-        if (!allowed || !vibrator.hasVibrator() || !androidAllows) {
-            stop()
-            return
-        }
+    fun take(line: String) {
+        if (!enabled) return
         val strength = line.substringAfter(' ').toIntOrNull() ?: return
         if (strength > 0) return start(strength.coerceAtMost(100))
         val left = since + SHORTEST - SystemClock.uptimeMillis()
         if (runs && left > 0) main.postDelayed(off, left) else stop()
+    }
+
+    /** Off ends a vibration at once, too. */
+    @Synchronized
+    fun setEnabled(yes: Boolean) {
+        enabled = yes
+        if (!yes) stop()
     }
 
     /** Windows has ended, or the connection to it. */
@@ -72,7 +73,9 @@ class Motor(private val context: Context) {
         /** Should the end never be heard. Windows' programs vibrate for 5 s at most. */
         private const val LONGEST = 10_000L
 
-        private fun vibrator(context: Context) = context.getSystemService(VibratorManager::class.java).defaultVibrator
+        private fun vibrator(context: Context): Vibrator =
+            if (Build.VERSION.SDK_INT >= 31) context.getSystemService(VibratorManager::class.java).defaultVibrator
+            else context.getSystemService(Vibrator::class.java)
 
         /** Tablets have none: then Windows gets none either, and shows no switches for it. */
         fun exists(context: Context) = vibrator(context).hasVibrator()

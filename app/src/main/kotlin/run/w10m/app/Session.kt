@@ -11,8 +11,6 @@ import android.os.SystemClock
 import android.system.OsConstants
 import android.text.format.Formatter
 import android.util.Log
-import android.view.WindowInsets
-import android.view.WindowManager
 import android.widget.Toast
 import kotlin.math.ceil
 
@@ -49,22 +47,23 @@ class Session private constructor(private val context: Context) : Link.Listener 
         private set
     @Volatile private var requestedSize = WIDTH to HEIGHT
     private var landscape = false
+    var sessionExtendsCutout = false
+        private set
     fun targetRefreshRate(): Int = windows.effectiveRefreshRate(displayMaxRefreshRate)
 
     /** The screen of the Windows that is there, or of the next one: the app's own pages have its place and its units. */
     fun shape(): Shape {
         val there = state == State.Running || state == State.Starting || state == State.Closing
-        if (there) return Shape(sessionWidth, sessionHeight, true)
+        if (there) return Shape(sessionWidth, sessionHeight, !sessionExtendsCutout)
         val (w, h) = targetResolution()
-        return Shape(w, h, true)
+        return Shape(w, h, !(windows.guestResolutionMode == GuestResolutionMode.NATIVE && windows.extendIntoCutout))
     }
 
     /** The size of Windows' screen from the next start on. The display is asked each time: one that folds has two sizes. */
     fun targetResolution(): Pair<Int, Int> {
         val resolution = windows.guestResolutionMode.fixedResolution ?: run {
-            val display = context.getSystemService(WindowManager::class.java).maximumWindowMetrics
-            val i = display.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-            DisplayGeometry.safePortrait(display.bounds.width(), display.bounds.height(), i.left, i.top, i.right, i.bottom)
+            val (display, i) = Bars.safeScreen(context)
+            DisplayGeometry.safePortrait(display.width, display.height, i.left, if (windows.extendIntoCutout) 0 else i.top, i.right, i.bottom)
         }
         return DisplayGeometry.orient(resolution.first, resolution.second, landscape)
     }
@@ -124,7 +123,7 @@ class Session private constructor(private val context: Context) : Link.Listener 
     val microphone = Microphone(context)
     private val films = Films()
     val wifi = Wifi(context)
-    private val motor = Motor(context)
+    private val motor = Motor(context, windows.guestVibration)
     val androidApps = AndroidApps(context, this)
     /** An Android app was tapped in Windows: its Id there. */
     var openAndroidApp: (String) -> Unit = {}
@@ -461,6 +460,7 @@ class Session private constructor(private val context: Context) : Link.Listener 
     private fun startKernel() {
         val mine = round
         val (w, h) = targetResolution()
+        sessionExtendsCutout = windows.guestResolutionMode == GuestResolutionMode.NATIVE && windows.extendIntoCutout
         sessionWidth = w
         sessionHeight = h
         requestedSize = w to h
@@ -722,11 +722,11 @@ class Session private constructor(private val context: Context) : Link.Listener 
 
     override fun onWifi(line: String) = wifi.take(line)
 
-    override fun onMotor(line: String) = motor.take(line, windows.guestVibration)
+    override fun onMotor(line: String) = motor.take(line)
 
     fun setGuestVibration(enabled: Boolean) {
         windows.guestVibration = enabled
-        if (!enabled) motor.stop()
+        motor.setEnabled(enabled)
     }
 
     override fun onAndroidApp(id: String) {

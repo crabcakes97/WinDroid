@@ -4,11 +4,10 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.res.ColorStateList
 import android.graphics.Typeface
-import android.graphics.text.LineBreaker
+import android.text.Layout
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
-import android.view.WindowInsets
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -67,7 +66,7 @@ class Panel(private val activity: Activity, private val look: Look, private val 
 
     private fun TextView.centred() = apply {
         gravity = Gravity.CENTER
-        breakStrategy = LineBreaker.BREAK_STRATEGY_BALANCED
+        breakStrategy = Layout.BREAK_STRATEGY_BALANCED
     }
 
     init {
@@ -103,8 +102,8 @@ class Panel(private val activity: Activity, private val look: Look, private val 
             addView(fourth, look.own(8))
         }
         addView(body)
-        setOnApplyWindowInsetsListener { _, insets ->
-            val bottom = insets.getInsets(WindowInsets.Type.systemBars()).bottom
+        setOnApplyWindowInsetsListener { v, insets ->
+            val bottom = Bars.below(v, insets)
             body.setPadding(body.paddingLeft, body.paddingTop, body.paddingRight, look.epx(24) + bottom)
             insets
         }

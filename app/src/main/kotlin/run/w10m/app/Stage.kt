@@ -20,8 +20,6 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.WindowInsets
-import android.view.WindowInsetsController
 import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -94,13 +92,12 @@ class Stage(private val activity: Activity, private val look: Look, private val 
         foot.isClickable = true
         put(if (away) 1f else 0f)
 
-        setOnApplyWindowInsetsListener { _, insets ->
+        setOnApplyWindowInsetsListener { v, insets ->
             val part = activity.isInMultiWindowMode // Android's bars stay then
-            val bars = insets.getInsets(WindowInsets.Type.systemBars())
-            val top = if (part) bars.top else if (look.shape.belowBars) Look.top(insets) else 0
-            val bottom = if (part) bars.bottom else 0
+            val top = if (part) Bars.above(insets) else if (look.shape.belowBars) Bars.top(v, insets) else 0
+            val bottom = if (part) Bars.below(v, insets) else 0
             if (paddingTop != top || paddingBottom != bottom) setPadding(0, top, 0, bottom)
-            keyboard = insets.getInsets(WindowInsets.Type.ime()).bottom
+            keyboard = Bars.keyboard(v, insets)
             fit()
             insets
         }
@@ -109,12 +106,9 @@ class Stage(private val activity: Activity, private val look: Look, private val 
     /** The activity's page is this, without Android's bars, as with Windows. */
     fun open() {
         activity.setContentView(this)
-        Look.bars(activity)
-        Look.dress(activity, false)
-        activity.window.insetsController?.apply {
-            systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            hide(WindowInsets.Type.systemBars())
-        }
+        Bars.under(activity.window)
+        Bars.dress(activity.window, false)
+        Bars.hide(activity.window)
     }
 
     /** The page comes as one comes in Windows, and what is around it stays. */

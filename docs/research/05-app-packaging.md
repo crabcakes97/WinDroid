@@ -162,11 +162,42 @@ when the app is force-stopped; the `oom_score_adj` of the child processes stays 
 
 ### targetSdk
 
-The choice is **36**, with minSdk 31.
+The choice is **36**, with minSdk 27.
 
 - 28 would open up `execve` and `execmod`, but PocketNT's approach does not need them, and a low targetSdk brings a warning at
   installation and may be refused by later systems.
 - From 36 on, the back key must use `OnBackInvokedCallback`; this has been dealt with.
+
+### Android 8.1 to 11
+
+Until 0.8.1 the app wanted Android 12. Neither the notes nor the history give a reason; nothing older had been tried. What is different there:
+
+| | Versions | What is done |
+|---|---|---|
+| `membarrier` is not in the list of system calls for apps | 8, 9 [policy] | The kernel interrupts its threads instead (`barrier_in_all`, 02-kernel.md). Every `svc` in the kernel and the unpacker was compared with bionic's lists for 8.0 to 12: nothing else that they call is missing. A call that Android refuses all the same fails with `ENOSYS`, and the log says so once |
+| The sandbox's other rules | 8 to 11 [policy] | Nothing to do: programs from `nativeLibraryDir`, code from the data directory and executable memfd are allowed as on 12 |
+| Names of computers | `resnsend`, the command that takes a whole DNS query, since 10 | Before it the older commands of the same socket, `getaddrinfo` and `gethostbyaddr`, so only addresses and names are answered (`dns.cpp`). The C library linked into the kernel is no way out: it asked 0.0.0.0 [measured, 8.1 and 9] |
+| The limit on child processes | None before 12 | The page about it is not shown |
+| The bars and the camera at the edges of the screen | Before 11 | `Bars.kt` has the old way beside the new one. The measures come from the window itself, because its outermost view uses them up [measured, 9] |
+| Bars that the app has hidden | Up to 10 the home key takes that back, and on 8.1 the keyboard too [measured, 8.1 and 9] | The window says it again when that happens and when it is back in front |
+| `windowLayoutInDisplayCutoutMode` `always` | 9 and 10 end the app for it [read in `PhoneWindow`] | `shortEdges` there (`values-v30`) |
+| A stream's usage and content type, the microphone's source | AAudio has them since 9 | They are looked up when the program runs; a library that names them would not load on 8.1 |
+| A font of several files | Since 10 | Before it one file of Windows', and Android's own for Chinese |
+| The question whether this is to be the home screen | Since 10 | Before it Android's page for that in the settings |
+| The name and the kind of the Wi-Fi network | Since 12 from the network itself | Before it `getConnectionInfo()`, and the kind from the list of networks |
+| The process with the phone's GPU | Since 13 | As on 12: the software adapter |
+| Drawing without a buffer of corners | SwiftShader 4.1, the graphics of the virtual machines up to 11, draws nothing then [measured] | `w10m-screen` has one |
+| Signature scheme 3, which the change of the key needs | Since 9 | Releases have no other, so 8.1 refuses them: see building.md |
+
+Android 8.0 is left out because there was nothing to try it on.
+
+What was run [measured, one virtual machine each with 8.1, 9, 10 and 11, Linux 6.12]: the first start up to the wizard's first page; with a drive whose first
+run was finished Start, Calculator, Notes+ with Windows' keyboard, Alarms & Clock, a page over HTTPS in Browser+, Android's keys, the app's own pages
+with Android's keyboard, being the home screen (on 8.1 only up to Android's page for it), and turning off. These machines have neither SELinux nor Android's filter for system calls. So
+the filter's list of each version was put on by a small program through the property `wrap.run.w10m.app`; SELinux' rules were only read. Not run: a phone, a
+Linux older than 6.12, the camera, Wi-Fi, and sound on 8.1 and 9, whose audio service is a dummy in these machines. On 10 and 11 a stream ran.
+The kernel's own tests ran under the lists of 8.1, 9, 10 and 12. Ten of 120 failed on 10 and 12, and on 12 with the
+kernel from before these changes too, most of them for want of files on the test drive. On 8.1 and 9 a few more lacked a tool of the machine's.
 
 ### Alignment of PE files
 

@@ -1,6 +1,6 @@
 # Known issues
 
-State of 0.8.1. "Tested" means virtual machines with Android 12 and 16 unless a phone is named.
+State of 0.8.2. "Tested" means virtual machines with Android 12 and 16 unless another version or a phone is named.
 
 ## Will not work
 
@@ -8,7 +8,8 @@ State of 0.8.1. "Tested" means virtual machines with Android 12 and 16 unless a 
   all 28 preinstalled Store apps open locally, and Word, Excel, and PowerPoint create and edit local documents offline as of 0.7.6,
   while OneNote and features requiring retired online endpoints still ask for sign-in and will not connect).
 - **Phones with memory pages of 16 KB.** Windows' programs are made for pages of 4 KB.
-- **Telephony, SMS, Bluetooth, NFC**: not goals (Phone opens with a virtual no-SIM line).
+- **Telephony, SMS, Bluetooth, NFC**: not goals. On Android 12 and later the status bar shows the signal of the phone's SIM cards, two at most; calls and messages in Windows
+  fail, and mobile data shows as Ethernet. Make calls, emergency calls too, with Android.
 
 ## Phones
 
@@ -16,6 +17,10 @@ State of 0.8.1. "Tested" means virtual machines with Android 12 and 16 unless a 
   0.7 and was repaired in 0.7.1, which has not been confirmed on that phone yet.
 - **Android ends an app's child processes beyond 32**, and Windows with them. Turn on *Disable child process restrictions* in the
   developer options; the app leads there. Without it WinDroid keeps its processes few, and closes apps in the background sooner.
+- **Android 8.1 to 11** have been run in virtual machines only, never on a phone: setting up, Start, apps, keyboard, web pages, the app's own pages.
+  Their Linux was a new one (6.12); phones of that time have 4.4 to 5.4, and a fault that comes from there would not have been seen. SELinux was off in
+  those machines. Sound ran on 10 and 11 only, because the virtual machines with 8.1 and 9 have none. There is only the software adapter, as on Android 12.
+- **Android 8.1 cannot install a released APK**, because its signature needs Android 9. A build of your own works. Android 8.0 is not supported.
 - Android 12, and some phones with 13, have no switch for that; it takes a command over adb, which the app shows.
 - Windows fills the screen in the phone's own resolution, although it only has pictures for 1440x2560: some of its pages may look odd. Without *Use
   native device resolution* (Settings → System) the picture is 1440x2560, scaled to the screen, with black borders.
@@ -42,6 +47,10 @@ State of 0.8.1. "Tested" means virtual machines with Android 12 and 16 unless a 
   about 165 apps some groups are larger; when something changes in one of those, it takes longer, and its apps have to be pinned to Start again. Windows allows 20 packages of developers in all; 4 are Microsoft's, 7 our own apps, and up to 8 are for Android's apps; if you
   have installed many yourself, some Android apps may not fit, and the settings say so. An app that is not running shows its plain background until it
   has drawn, 0.1 to 0.5 s in the test. Notifications, badges and work profiles are not in Windows.
+- **Apps for Windows Phone 7 and 8 (`.xap`)** have been tested in a virtual machine only: Angry Birds, and small Silverlight and XNA apps of our own; XNA's sound
+  not at all. Files as the Store delivered them carry its copy protection, and those made for the x86 emulator have no program for a phone: both are refused.
+  Games that ask the Store for their licence run as a trial. After uninstalling one with a program of its own, its folder stays on Windows' drive.
+- **Windows allows 20 apps from outside the Store**, and about 8 are free (see above). When there are more, installing fails and the page says so.
 - **A tile can only be a rectangle if its app has a picture for that.** Android's apps and our own have one; some apps that you install do not, and Windows
   then offers small and medium only.
 - **ARM32 programs** start slower than ARM64 ones (3.9 s against 1.1 s for the same small app) and take about three times the memory.

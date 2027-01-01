@@ -305,7 +305,7 @@ class SettingsActivity : Activity() {
         addView(look.icon(R.drawable.ic_settings, look.colors.accent), LinearLayout.LayoutParams(epx(24), epx(24)).apply { marginStart = epx(12) })
         addView(look.text(face = Look.Face.SEMIBOLD).apply {
             setText(what.title)
-            isAccessibilityHeading = true
+            asHeading()
         }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = epx(11) })
     }
 
@@ -556,7 +556,13 @@ class SettingsActivity : Activity() {
             addView(resolutionValue, look.full(8))
             addView(look.button(R.string.guest_resolution_change) { showGuestResolutionPicker() }, look.own(10))
             addView(look.text(13f, look.soft).apply { setText(R.string.guest_resolution_help) }, look.full(8))
-            toggle(R.string.guest_vibration, R.string.guest_vibration_about, session.windows.guestVibration, session::setGuestVibration)
+            toggle(R.string.extend_cutout, R.string.extend_cutout_about, session.windows.extendIntoCutout) { on ->
+                if (session.windows.extendIntoCutout != on) {
+                    session.windows.extendIntoCutout = on
+                    updateResolutionLabel()
+                    askRestartForDisplay()
+                }
+            }
             heading(R.string.settings_performance)
             toggle(R.string.responsive_frames, R.string.responsive_frames_about, session.windows.responsiveFrames) { session.windows.responsiveFrames = it }
             addView(memoryReserveValue, look.full(8))
@@ -571,6 +577,10 @@ class SettingsActivity : Activity() {
             addView(aotSummary, look.full(4))
             addView(aotButton, look.own(10))
             toggle(R.string.verbose_log, R.string.verbose_log_about, session.windows.verboseLog) { session.windows.verboseLog = it }
+            if (Motor.exists(this@SettingsActivity)) {
+                heading(R.string.settings_vibration)
+                toggle(R.string.guest_vibration, R.string.guest_vibration_about, session.windows.guestVibration, session::setGuestVibration)
+            }
             heading(R.string.sensors)
             toggle(R.string.share_sensors, R.string.share_sensors_about, session.windows.shareSensors) { on ->
                 session.windows.shareSensors = on
@@ -854,7 +864,7 @@ class SettingsActivity : Activity() {
     }
 
     private fun supportedRefreshRates(): List<Int> {
-        val d = display ?: return listOf(60)
+        val d = Bars.display(this) ?: return listOf(60)
         val cur = d.mode ?: return listOf(60)
         val sameSize = d.supportedModes.filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }.ifEmpty { listOf(cur) }
         return sameSize.map { kotlin.math.round(it.refreshRate).toInt().coerceIn(30, 240) }.distinct().sorted()

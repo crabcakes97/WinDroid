@@ -10,6 +10,7 @@ import android.media.AudioManager
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import java.io.FileDescriptor
 
 /**
@@ -102,7 +103,7 @@ class Sound(private val context: Context, private val hint: (Hint) -> Boolean) {
                 unplugged = false
                 allowed = if (call()) 0 else 100
             }
-            if (now != plays) handler.postDelayed({ settle(now) }, turn, if (now) 700 else 3000)
+            if (now != plays) handler.postAtTime({ settle(now) }, turn, SystemClock.uptimeMillis() + if (now) 700 else 3000)
             apply()
         }
     }
@@ -157,7 +158,7 @@ class Sound(private val context: Context, private val hint: (Hint) -> Boolean) {
 
     private fun look() {
         apply()
-        if (plays) handler.postDelayed(::look, watch, 1000) // the state and Android's volume have no event for us
+        if (plays) handler.postAtTime(::look, watch, SystemClock.uptimeMillis() + 1000) // the state and Android's volume have no event for us
     }
 
     private fun apply() {

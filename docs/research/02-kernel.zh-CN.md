@@ -200,7 +200,7 @@ RTL_USER_PROCESS_PARAMETERS 到 0x3F0 为止（总长 0x410，26100 为 0x448）
 | 服务 | 以前 | 现在 |
 |---|---|---|
 | `NtNotifyChangeKey`、`NtNotifyChangeMultipleKeys` | 回答“等待中”，永远不通知 | 见下一节 |
-| `NtFlushProcessWriteBuffers` | 只有调用线程自己过了内存屏障 | `membarrier`，进程的所有线程都过。.NET 的垃圾回收依赖它。没有见过它出错，也没能写出能看出差别的测试：进入内核的时间比写缓冲排空长得多 |
+| `NtFlushProcessWriteBuffers` | 只有调用线程自己过了内存屏障 | `membarrier`，进程的所有线程都过。.NET 的垃圾回收依赖它。Android 8、9 不许应用调用它，Linux 4.14 之前也没有它：这时用信号打断每个正在运行程序的线程，让它在信号处理函数里过屏障（`barrier_in_all`）。测试 `barrier`（一把锁，其中一个线程拿锁时自己不过屏障）：3,000,000 轮里，用信号时一次也没有出错，不调用时出错 57 到 111 次【实测，Android 9】 |
 | `NtSetDefaultLocale`、`NtSetDefaultUILanguage` | 忘掉 | 写进注册表，查询从那里读（nt/locale.cpp）；0 使“待定”的显示语言生效。镜像里只有英语的界面资源，其它 15 种语言只有输入法文件 |
 | WNF 状态 | 重启后全部为空；名字从 1 重新编号，经纪服务保存的名字可能再发给别人 | 名字里第 10 位表示内容要保留（镜像自带 80 个），生存期 1 的名字本身也保留；都在 `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Notifications`，键 `Data` 里是 {序号, 内容} |
 | `FSCTL_REQUEST_OPLOCK`（0x90240） | 拒绝 | 见“机会锁” |
@@ -788,7 +788,7 @@ SQLite、ESE 假设的次序因此成立。应用安装中断后的问题不是�
 
 ## 17. Android 提供的状态：电池、网络、时区、Wi-Fi
 
-App 用四种行告诉内核，经过与触摸相同的通道（08-input.md）；格式在 `src/phone.hpp`：
+App 用五种行告诉内核，经过与触摸相同的通道（08-input.md）；格式在 `src/phone.hpp`：
 
 | 行 | 内容 |
 |---|---|
@@ -796,6 +796,7 @@ App 用四种行告诉内核，经过与触摸相同的通道（08-input.md）�
 | `N <种类> <计费 0/1> <已验证 0/1> <接口名或 -> <序号>` | 种类 `none` 表示没有网络；与上一行不同就表示地址可能变了 |
 | `Z <地点>` | Android 的时区，如 `Europe/Berlin`；时钟被改动时再发一次 |
 | `W <开 0/1> {<正在用> <安全> <dBm> <MHz> <名字，十六进制>}…` | 周围的 Wi-Fi，正在用的在最前。名字不写进日志 |
+| `C <卡数> {<有服务> <漫游> <信号格 0–5> <制式> <MCC 和 MNC 或 -> <名字，十六进制，或 ->}…` | SIM 卡，见下文。运营商不写进日志 |
 
 另有一行是命令：**`X`**（单独一个字母），让 Windows 有次序地关机，不问用户。内核以 SYSTEM 运行微软自己的 `shutdown.exe /s /f /t 0`：
 应用和服务都得到通知，各有各的时间，数据库写好并关闭。最后和从 Windows 里关机完全一样：先发 `x 0`，会话的进程以 **0** 结束（重新启动是 `x 1`，也是 0；4 是出错后要 App 再启动一次）。
@@ -804,7 +805,23 @@ App 用四种行告诉内核，经过与触摸相同的通道（08-input.md）�
 **要多久（虚拟机里约 21 秒）。** 其中 20 秒是服务管理器在等 `UserDataSvc`（它的 `WaitToKillServiceTimeout`，不要改短：联系人和日历在这段时间里写盘）。原因已经查清，不在内核：
 - 这个服务停止时要一把锁，拿着锁的线程（运营商短信，`RcsSettingsWatcher`）在 `MessagingDataModel2.dll` 里无限期地等调制解调器报告卡槽。盘里写着有一个调制解调器（`Microsoft\Cellular\IhvRilProxy\NumberOfModems` = 1），而我们没有。写联系人和日历的 `UnistoreSvc` 自己在半秒内就停好了，只有 `UserDataSvc` 还在。
 - 试过、不能用的办法【测】：`NumberOfModems` = 0 时 18 次里 8 次只要 1 到 4 秒，另外 10 次还是 21 秒；去掉 CellularAPI 的 COM 类，关键的 svchost（WPCritical）会结束，整个 Windows 跟着重启。
-- 真正的办法是内核里替调制解调器回答“一个卡槽，没有卡”：`rilproxy.dll` 用 `CM_Register_Notification` 等一个设备接口，打开后用 `WriteFile` 发请求、`ReadFile` 收回答和通知。消息格式没有公开的说明。放在 0.7 以后。
+- 真正的办法是内核里替调制解调器回答“一个卡槽，没有卡”：`rilproxy.dll` 用 `CM_Register_Notification` 等一个设备接口，打开后用 `WriteFile` 发请求、`ReadFile` 收回答和通知。消息格式没有公开的说明。后来已经做了，见下一段。
+
+**SIM 卡（`nt/ril.cpp`）。** `\Device\PntRil` 代替调制解调器。它的状态就是 Android 不要权限就告诉每个 App 的那些（`Cellular.kt`）：哪些卡位有可用的卡，有没有服务、是否漫游，信号的级别，制式，运营商的名字和号码。Windows 得到这些，有变化时也会被告知：
+
+| 请求 | 回答 |
+|---|---|
+| 12 卡槽，13 卡，21 锁 | 每张卡占一个卡槽，卡上有一个 USIM 应用，不给卡号（ICCID），没有锁 |
+| 44 注册，45 信号 | 状态、制式、运营商；信号格。没有 dBm，没有基站 |
+| 8 设备状态 | 2。回答 3 时，不管注册状态是什么，状态栏都显示打叉的信号【测】 |
+| 其他全部：电话、短信、IMSI、短信中心、PIN | 用 0x81000001 拒绝。Android 不让任何 App 替 Windows 做这些，也不编造 |
+
+- 信号格要靠 `WwanSvc`：问 44 和 45 的是它（没有它，总是“无 SIM 卡”）【测】。映像里它是禁用的，`registry.cpp` 让它启动，在它之前只等 `RpcSs` 和 `wcmsvc`；用微软原来的列表就没有信号格【测】。没有移动网卡：移动数据走 Android，Windows 看到的是以太网。这类网卡的驱动 `\Device\WwanProt` 只会回答“一张也没有”：没有这个设备时，服务第二次尝试后以 4206 结束，信号格就只靠一个已停止的服务的线程【测】。
+- 有了 `WwanSvc`，没插卡的手机每次启动，`PhoneShellUI.dll` 都会弹出一个盖住一切的对话框：“SIM error. The SIM card is missing or invalid”【测】。微软为它准备了策略：`PolicyManager\current\device\Experience` 里的 `AllowSIMErrorDialogPromptWhenNoSIM`，`registry.cpp` 把它设为 0，对话框就不再出现【测】。这个策略只管“没有卡”；卡有故障时照样提示【读自 `_GetDialogTypeFromSimState`】。
+- 在虚拟机里用手写的行看到过：0 到 5 格，无服务，漫游，无卡，两张卡，以及 Windows 运行时它们之间的每种变化。App 这一边用真卡的情况没有测过。
+- Android 12 之前，Windows 得不到卡的信息：`Cellular.kt` 用来监听的那些类，旧版 Android 里没有。状态栏显示“无 SIM 卡”。
+- Windows 只问一次有几个卡槽。后来才插的第二张卡，要到 Windows 下次启动才显示。
+- 等着输 PIN 的卡算作没有。只有 5G 时，Windows 不认识这个制式。不给制式时，不管信号多强它都只显示一格【测】，所以这时告诉它是 LTE。
 
 没有 App 时：没有电池，时区取会话开始时的 `TZ` 或系统属性。
 
@@ -1411,5 +1428,5 @@ Android 的 AAudio 输入 → 共享内存 → audiodg 里我们的端点插件 
 - **给 App 的行**：`V <强度>`，结束时 `V 0`。状态是一个不用锁来改的字，宿主看到有新的就告诉 App。所以程序从不等待 App；开始和结束离得再近，两行也都会到；连续 20000 个请求用 0.1 秒，App 只听到几百个【实测】。每次发一条消息（`tell_display`）时，这些请求用了 29 秒，因为放消息的地方只有一个，谁都要等它空出来【实测】。
 - **App**（`Motor.kt`）让马达至少转 30 毫秒，更短的几乎感觉不到；最多 10 秒，Windows 的接口自己的上限是 5 秒【反汇编】。对 Android 来说它和声音一样算媒体。马达转着时 Windows 结束了，它就停下【实测】。手机没有马达时会告诉内核（`POCKETNT_MOTOR=0`），那时就没有这个设备。
 - **导航栏**：ShellChrome 启动时读 `HKLM\SYSTEM\TOUCH\BUTTONS`：`Vibrate`、`Intensity`（百分比）、`Duration`（毫秒）。真手机上这些值来自厂商；映像里这个键是空的，没有 `Vibrate` 就什么也不振动。缺哪个值，内核就写上哪个：1、80、35。已有的不动，因为“设置 → 个性化”会写 `Vibrate`【反汇编】。碰十次，App 都在开始之后 35 至 38 毫秒收到结束【实测，App】。
-- **不需要写的**：`HapticFeedbackSupported` 没有时就当作“支持”。`RingerVibrateState` 在映像里是 3：0 是既不响铃也不振动，1 只振动，2 只响铃，3 两样都有【反汇编】。它属于用户。
+- **不需要写的**：`HapticFeedbackSupported` 没有时就当作“支持”。`RingerVibrateState` 在映像里是 3：0 是既不响铃也不振动，1 只振动，2 只响铃，3 两样都有【反汇编】。它属于用户。它管不住 `VibrationDevice`：值为 0 或 2 时，程序照样振动，和 3 一样【实测】。App 自己的开关“允许 Windows 振动”能关掉全部振动。
 - 测试 `haptics`：设备怎样回答 64 位和 32 位程序，给外壳的那几个值，以及显示端听到什么：几种长度的振动、两个程序同时振动、句柄关闭、进程被结束。虚拟机没有马达：手感只能在手机上试。

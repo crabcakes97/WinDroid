@@ -181,8 +181,7 @@ bool flip(const u8* pixels, u32 pitch, i32 w, i32 h, const std::vector<Rect>& pa
                 const u32* in = reinterpret_cast<const u32*>(pixels + u64(y) * pitch);
                 u32* out = to + size_t(y) * size_t(w);
                 if (!rgba) std::copy(in + r.left, in + r.right, out + r.left);
-                else
-                    for (i32 x = r.left; x < r.right; ++x) out[x] = (in[x] & 0xFF00FF00) | (in[x] >> 16 & 0xFF) | (in[x] & 0xFF) << 16;
+                else swizzle_rb_copy(out + r.left, in + r.left, static_cast<size_t>(r.right - r.left));
             }
         }
         display().dirty = unite(display().dirty, all);

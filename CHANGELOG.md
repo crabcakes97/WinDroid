@@ -21,6 +21,11 @@ Versions before 0.7.3 were never published; they are listed so that the numbers 
 
 Changes from CRONCH Labs are listed separately from WindySha's upstream release history.
 
+### 0.8.2-cronch7-performance (QA)
+- Merge upstream 0.8.2: XAP installation for compatible unprotected apps, SIM indicators, guest vibration, graphics fixes, native cutout option and upstream Android compatibility changes.
+- Retain CRONCH6 frame mailbox, diagnostics, memory reserve, quiet AOT, downloads export, and landscape mode. Keep the official motor setting and upstream NEON pixel conversion.
+- Isolated QA package; older Android and live phone/guest behavior require validation.
+
 ### 0.8.1-cronch4-landscape (QA)
 - Request real guest landscape/portrait dimensions rather than rotate a portrait bitmap; update display configuration, DPI and scanout geometry.
 - Cancel old-coordinate gestures while dimensions change; whole first frame after the mode change.
@@ -41,6 +46,20 @@ Changes from CRONCH Labs are listed separately from WindySha's upstream release 
 - Preserve upstream GPL-3.0 license and original assets; no Windows pack embedded.
 
 ## Upstream release history (WindySha)
+
+## 0.8.2
+
+- **Apps and games for Windows Phone 7 and 8 (`.xap`) can be installed**: those with a program of their own, such as Angry Birds, and those made with
+  Silverlight or XNA. "Unexpected token" on the page is gone, for other packages too. Files straight from the Store carry its copy protection and are
+  refused; a game that asks the Store runs as a trial.
+- **WinDroid runs on Android 9, 10 and 11**: tried in virtual machines, not on a phone yet. Windows is drawn without the phone's GPU there, and its
+  status bar does not show the signal of your SIM cards. On Android 8.1 an APK that you build yourself works; this one cannot be installed there.
+- **Windows' status bar shows the signal of your SIM cards**: bars, roaming and no service, for two cards at most. Calls and messages stay with Android.
+- **A switch for vibrations from Windows**: with it off, no program in Windows makes the phone vibrate (Settings of WinDroid).
+- **Apps can ask for an id of the phone**: it is a random one for each installation, not Android's.
+- Installing says what to do when Windows has as many apps from outside the Store as it allows (20), and its copies of the packages are deleted.
+- The picture no longer stays black with graphics drivers that draw nothing without a buffer of corners (SwiftShader 4.1).
+- The questions that WinDroid asks for a name or an address move above Android's keyboard.
 
 ## 0.8.1
 

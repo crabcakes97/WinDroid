@@ -314,12 +314,17 @@
     <string name="installer_sidecar_cert">Includes certificate: %1$s</string>
     <string name="installer_extra_deps_count">Extra dependencies: %1$d</string>
     <string name="installer_extra_cert_name">Extra cert: %1$s</string>
+    <string name="xap_store_file">This file comes straight from the Windows Store and carries its copy protection. It cannot be installed.</string>
+    <string name="xap_no_manifest">This XAP has no usable WMAppManifest.xml. It is not an app for Windows Phone, or it is damaged.</string>
+    <string name="xap_no_program">The app’s program %1$s is missing in this XAP. The file is incomplete.</string>
+    <string name="xap_not_arm">This XAP was built for the Windows Phone emulator on a PC (x86). A version for phones (ARM) is needed.</string>
     <string name="install_hint_dependency">Tip: This app needs a missing framework dependency (e.g. VCLibs / .NET Native / UI.Xaml). Tap “+ Dependency” to add its ARM/ARM64 .appx.</string>
     <string name="install_hint_cert">Tip: Signature certificate was not trusted. Try selecting “Developer Mode (bypass signature)” or add the publisher’s .cer file.</string>
     <string name="install_hint_sideload">Tip: Windows rejected the package license/signature. Try “Developer Mode” installation.</string>
     <string name="install_hint_compat">Tip: Package may target x86/x64 or an unsupported Windows capability. Windows 10 Mobile requires ARM, ARM64, or Neutral packages.</string>
     <string name="install_hint_open">Tip: Windows could not open the package archive. Try “Developer Mode” to unpack it first.</string>
     <string name="install_hint_version">Tip: A newer or differently signed version is already installed. Uninstall the old version in Windows first, then retry.</string>
+    <string name="install_hint_too_many">Tip: Windows allows 20 apps from outside the Store, WinDroid’s own among them, and there is no place left. Uninstall one that you no longer need in Windows, then try again.</string>
 
     <string name="send_to_windows_title">Send to Windows</string>
     <string name="send_to_windows_summary">Ready to copy %1$d file(s)%2$s into Windows:</string>
@@ -372,8 +377,13 @@
     <string name="guest_resolution_balanced_option">Balanced · 1080 × 1920 (experimental)</string>
     <string name="guest_resolution_light_option">Light · 720 × 1280 (experimental)</string>
     <string name="display_resolution_performance">Next start: %1$d × %2$d (experimental 16:9)</string>
+    <string name="native_resolution">Use native device resolution</string>
+    <string name="native_resolution_about">On (default): Windows has the shape of this phone’s screen. Off: 1440×2560 (16:9), for which Windows 10 Mobile was designed. Try that if the Start screen or another part looks wrong. Applies from the next start.</string>
+    <string name="extend_cutout">Extend into status bar &amp; camera cutout</string>
+    <string name="extend_cutout_about">Only with the native resolution. When off (default), Windows stays below the status bar and camera cutout. When on, it uses the full screen height, and the camera may cover a part of it.</string>
+    <string name="settings_vibration">Vibration</string>
     <string name="guest_vibration">Allow Windows vibration</string>
-    <string name="guest_vibration_about">Forward genuine Windows motor requests when Android touch vibration is also enabled. No vibration is added to ordinary taps.</string>
+    <string name="guest_vibration_about">When off, no program in Windows can make the phone vibrate. Windows’ own settings cover only ringing and the navigation bar.</string>
     <string name="display_restart_message">The new resolution applies from the next start of Windows.</string>
 
     <!-- Host CPU & OS architecture -->

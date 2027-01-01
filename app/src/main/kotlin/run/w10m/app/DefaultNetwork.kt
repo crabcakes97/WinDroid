@@ -4,6 +4,7 @@ import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.os.Build
 
 /** The default route of this app. All callbacks run on the main thread. A VPN may also
  * advertise the underlying transport. Keep its interface and Android's routing policy. */
@@ -67,7 +68,7 @@ internal class DefaultNetwork(private val changed: (linksChanged: Boolean) -> Un
     override fun onLinkPropertiesChanged(network: Network, properties: LinkProperties) {
         if (network != current) return
         name = properties.interfaceName ?: "-"
-        privateDns = properties.isPrivateDnsActive
+        privateDns = Build.VERSION.SDK_INT >= 28 && properties.isPrivateDnsActive
         revision++
         changed(true)
     }

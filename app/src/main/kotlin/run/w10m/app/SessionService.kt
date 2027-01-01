@@ -1,6 +1,5 @@
 package run.w10m.app
 
-import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -82,7 +81,7 @@ class SessionService : Service() {
             wanted = true
             try {
                 context.startForegroundService(Intent(context, SessionService::class.java))
-            } catch (e: ForegroundServiceStartNotAllowedException) { // the user has just left
+            } catch (e: IllegalStateException) { // the user has just left
                 Log.i(Session.TAG, "service", e)
             }
         }

@@ -54,10 +54,7 @@ mod android {
         pub fn AAudioStreamBuilder_setChannelCount(b: *mut c_void, v: i32);
         pub fn AAudioStreamBuilder_setFormat(b: *mut c_void, v: i32);
         pub fn AAudioStreamBuilder_setDirection(b: *mut c_void, v: i32);
-        pub fn AAudioStreamBuilder_setInputPreset(b: *mut c_void, v: i32);
         pub fn AAudioStreamBuilder_setPerformanceMode(b: *mut c_void, v: i32);
-        pub fn AAudioStreamBuilder_setUsage(b: *mut c_void, v: i32);
-        pub fn AAudioStreamBuilder_setContentType(b: *mut c_void, v: i32);
         pub fn AAudioStreamBuilder_setDataCallback(b: *mut c_void, f: extern "C" fn(Stream, *const c_void, *mut c_void, i32) -> c_int, who: *const c_void);
         pub fn AAudioStreamBuilder_setErrorCallback(b: *mut c_void, f: extern "C" fn(Stream, *const c_void, i32), who: *const c_void);
         pub fn AAudioStreamBuilder_openStream(b: *mut c_void, s: *mut Stream) -> i32;
@@ -88,6 +85,21 @@ mod android {
         fn fcntl(fd: c_int, what: c_int, ...) -> c_int;
         fn syscall(n: c_long, ...) -> c_long;
         fn clock_gettime(clock: c_int, t: *mut [i64; 2]) -> c_int;
+        fn dlopen(name: *const c_char, how: c_int) -> *mut c_void;
+        fn dlsym(library: *mut c_void, name: *const c_char) -> *mut c_void;
+    }
+
+    /// Something of a stream that can be chosen since Android 9: a library that names these functions itself would not be loaded on
+    /// Android 8. There every stream is music, and a recording has the source that Android takes for it.
+    ///
+    /// # Safety
+    /// `b` is a stream's builder, and `name` a function for one that takes a number.
+    pub unsafe fn choose(name: &CStr, b: *mut c_void, v: i32) {
+        const NOW: c_int = 2;
+        let f = dlsym(dlopen(c"libaaudio.so".as_ptr(), NOW), name.as_ptr());
+        if !f.is_null() {
+            std::mem::transmute::<*mut c_void, unsafe extern "C" fn(*mut c_void, i32)>(f)(b, v);
+        }
     }
 
     pub fn log(text: &str) {
@@ -211,8 +223,8 @@ mod android {
             AAudioStreamBuilder_setChannelCount(b, 2);
             AAudioStreamBuilder_setFormat(b, I16);
             AAudioStreamBuilder_setPerformanceMode(b, LOW_LATENCY);
-            AAudioStreamBuilder_setUsage(b, MEDIA);
-            AAudioStreamBuilder_setContentType(b, MUSIC);
+            choose(c"AAudioStreamBuilder_setUsage", b, MEDIA);
+            choose(c"AAudioStreamBuilder_setContentType", b, MUSIC);
             AAudioStreamBuilder_setDataCallback(b, fetch, who);
             AAudioStreamBuilder_setErrorCallback(b, failed, who);
             let mut s = null_mut();

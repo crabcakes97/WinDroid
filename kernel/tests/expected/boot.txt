@@ -48,8 +48,9 @@ UserManager
 Wcmsvc
 WininetCacheSvc
 WpnUserService
+WwanSvc
 --- automatic services that do not run
---- 49 running, 1 automatic ones not
+--- 50 running, 1 automatic ones not
 Global\LSA_SUBSYSTEM_INITIALIZED: set
 Global\SC_AutoStartPhase1Done: set
 Global\SC_AutoStartComplete: set

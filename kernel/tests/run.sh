@@ -16,7 +16,7 @@ OUT="$HERE/../../work/build/tests/$(basename "$DIR")/out"  # one for each direct
 accept=0
 [ "${1:-}" = --accept ] && accept=1 && shift
 names=("$@")
-[ $# -gt 0 ] || names=(boot app forward trap poplist keyed stack view wait wakes port promise views remote window refresh messages queue touch readers buttons sinks fingers net socks stranger wfp phone nlm wifi motion devquery devices devrace camera movie filming aac consent sound console security acting rights programs android loglimit outside sizes trace disk cpu crypt saved position path setting token hive keys regnotify oplock states quirk protect jit transaction link names apps full journal index regrace cells job budget com critical ends leave killed dwm shared m4 quota torn gpu chain cmd32 saved32 io32 trap32 fault32 code32 cache32 frozen32 threads32 port32 promise32 views32 window32 net32 socks32 crypt32 float32 vector32 crc32 sweep forward32 camera32 movie32 filming32 aac32 medialib32 tls https https32 arch)
+[ $# -gt 0 ] || names=(boot app forward trap poplist keyed stack view wait wakes port promise views remote window refresh messages queue touch readers buttons sinks fingers net socks stranger wfp phone ril nlm wifi motion devquery devices devrace camera movie filming aac consent sound console security acting rights programs android loglimit outside sizes trace disk cpu crypt saved position path setting token hive keys regnotify oplock states quirk protect jit barrier transaction link names apps full journal index regrace cells job budget com critical ends leave killed dwm shared m4 quota torn gpu chain cmd32 saved32 io32 trap32 fault32 code32 cache32 frozen32 threads32 port32 promise32 views32 window32 net32 socks32 crypt32 float32 vector32 crc32 sweep forward32 camera32 movie32 filming32 aac32 medialib32 tls https https32 arch)
 journal="$DIR/$WINROOT/Windows/System32/config/POCKETNT.JOURNAL"
 mkdir -p "$OUT" "$WANT"
 
@@ -337,6 +337,9 @@ one() {
                on_device ": > $in"
                VARS="POCKETNT_SCREEN_SIZE=1440x2560 POCKETNT_INPUT=$in POCKETNT_ZONE_LATE=300" run 60 --system --boot 'C:\t\phone.exe'
                run 20 --system 'C:\t\phone.exe' 1; run 20 --system 'C:\t\phone.exe' 2 ;;
+        ril) local in="$DIR/$WINROOT/t/ril.in"
+             on_device ": > $in"
+             VARS="POCKETNT_SCREEN_SIZE=1440x2560 POCKETNT_INPUT=$in" run 30 --system 'C:\t\ril.exe' ;;
         # Another device in a network of our own, which takes root: a test device's own, the phone's app never has it.
         stranger) on_device "[ -x /system/xbin/su ]" || { echo "skipped: no su on the device"; return; }
                   adb -s "$SERIAL" push "$HERE/stranger.sh" "$DIR/" > /dev/null 2>&1

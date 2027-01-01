@@ -34,7 +34,7 @@ class AppsActivity : Activity() {
             setBackgroundColor(look.chrome)
             addView(look.text(face = Look.Face.SEMIBOLD).apply {
                 setText(R.string.android_apps)
-                isAccessibilityHeading = true
+                asHeading()
             }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
                 topMargin = look.epx(14)
                 marginStart = look.epx(12)

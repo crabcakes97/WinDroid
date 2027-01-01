@@ -152,7 +152,7 @@ class InstallActivity : Activity() {
         addView(look.icon(R.drawable.ic_package, look.colors.accent), LinearLayout.LayoutParams(epx(24), epx(24)).apply { marginStart = epx(12) })
         headerTitle = look.text(face = Look.Face.SEMIBOLD).apply {
             setText(R.string.installer_title)
-            isAccessibilityHeading = true
+            asHeading()
         }
         addView(headerTitle, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = epx(11) })
     }
@@ -474,7 +474,7 @@ class InstallActivity : Activity() {
 
     private fun loadPackageFile(file: File) {
         selectedFile = file
-        val info = AppInstaller.inspect(file)
+        val info = AppInstaller.inspect(this, file)
         selectedInfo = info
         hasExplicitStatus = false
 
