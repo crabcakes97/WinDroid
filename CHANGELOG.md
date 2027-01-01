@@ -1,3 +1,12 @@
+## CRONCH6 performance QA
+
+- Coalesce Windows navigation-bar detection off the socket reader instead of scanning each update.
+- Recover full damage after failed rendering and surface replacement.
+- Optional shorter guest damage batching, with the existing default preserved.
+- Live HUD measures received updates, successful host submissions, upload cost, worst draw and failures, including idle. Guest scanout logs are enabled with the HUD.
+- Keep CRONCH5's memory reserve, quiet AOT, saved downloads and landscape behavior; no changes to the upstream PR, guest graphics-driver binaries or proprietary image.
+- Physical device performance and guest shell reflow remain unverified. Drafted with GPT.
+
 ## 0.8.1-cronch5-performance (QA)
 - Custom host memory reserve: automatic or 512–3072 MiB (capped at one third of physical RAM). The oldest eligible suspended guest apps are retired under pressure; existing swap-pressure protections stay active.
 - Quiet background translation: defer new background ARM32 AOT passes until the guest is hidden and Android reports memory headroom. Manual precompile remains available.
