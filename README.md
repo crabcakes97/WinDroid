@@ -23,7 +23,7 @@
 
 ## CRONCH Labs community fork
 
-This is a GPL-3.0 community fork of WindySha's WinDroid, maintained by [CRONCH Labs / Kyle Hungerford (crabcakes97)](https://github.com/crabcakes97). All upstream history and credits remain intact. WinDroid is WindySha's original project; Everett's [PocketNT](https://github.com/everettjf/PocketNT) provides the original kernel foundation. Thank you to both developers and the upstream contributors.
+This is a GPL-3.0 community fork of WindySha's WinDroid, maintained by [CRONCH Labs / RomLord14495 (crabcakes97)](https://github.com/crabcakes97). All upstream history and credits remain intact. WinDroid is WindySha's original project; Everett's [PocketNT](https://github.com/everettjf/PocketNT) provides the original kernel foundation. Thank you to both developers and the upstream contributors.
 
 Our fork experiments with Android display scaling, safe-area input, haptics controls, more responsive frame pacing, public Downloads image retention and native guest landscape modes. See [our changelog](CHANGELOG.md#cronch-labs-fork) for the separate QA changes. The landscape experiment requests actual guest dimensions; Windows shell rotation and device FPS still require on-device testing. Original launcher artwork is unchanged; no Microsoft guest image is bundled.
 
@@ -37,6 +37,10 @@ calls from inside the app's sandbox.
 >
 > **Thanks to [PocketNT](https://github.com/everettjf/PocketNT) by Everett.** WinDroid's kernel is a modified version of it.
 > Without PocketNT there would be no WinDroid.
+
+## Try more apps by CRONCH Labs
+
+- [Lumia Keyboard Reborn](https://github.com/crabcakes97/LumiaKeyboardReborn) — a modern Android keyboard with a Windows Phone soul.
 
 ## Demo
 
