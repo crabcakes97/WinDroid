@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name" translatable="false">WinDroid CRONCH Perf QA</string>
+    <string name="app_name" translatable="false">WinDroid CRONCH6 QA</string>
     <string name="ask_install">Install Windows</string>
     <string name="ask_install_text">Download the system image %1$s, or import a windows.w10p file that you have already.</string>
     <string name="ask_repair">Windows has to be repaired</string>
@@ -66,7 +66,10 @@
     <string name="refresh_rate_auto_value">Auto (%1$d Hz)</string>
     <string name="refresh_rate_hz">%1$d Hz</string>
     <string name="show_fps">Show live FPS overlay</string>
-    <string name="show_fps_about">Displays live frame rate in the top-left corner</string>
+    <string name="show_fps_about">Shows guest updates, successful host submissions, upload and worst draw time; not physical panel FPS.</string>
+    <string name="responsive_frames">Responsive frame delivery (experimental)</string>
+    <string name="responsive_frames_about">Shortens guest damage batching from up to 6 ms to up to 2 ms. May increase CPU use. Restart Windows to apply.</string>
+    <string name="performance_measuring">Measuring guest updates and host submissions…</string>
     <string name="settings_performance">Performance</string>
     <string name="aot_auto_compile">Auto-compile new or changed 32-bit libraries &amp; apps</string>
     <string name="aot_auto_compile_about">32-bit apps start faster. The first time takes several minutes and up to 15 GB of storage</string>
