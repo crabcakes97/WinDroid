@@ -38,6 +38,10 @@ calls from inside the app's sandbox.
 > **Thanks to [PocketNT](https://github.com/everettjf/PocketNT) by Everett.** WinDroid's kernel is a modified version of it.
 > Without PocketNT there would be no WinDroid.
 
+## Try more apps by CRONCH Labs
+
+- [Lumia Keyboard Reborn](https://github.com/crabcakes97/LumiaKeyboardReborn) — a modern Android keyboard with a Windows Phone soul.
+
 ## Demo
 
 <p align="center">
