@@ -596,6 +596,8 @@ bool signalled(const char16_t* event) {
 [[noreturn]] void compose_loop(bool write_file) {
     const char* path = write_file ? std::getenv("POCKETNT_SCREEN") : nullptr;
     auto* h = reinterpret_cast<FrameHeader*>(g_frame);
+    const bool responsive = std::getenv("POCKETNT_RESPONSIVE_FRAMES") != nullptr;
+    const unsigned batch_limit_us = responsive ? 2000u : 6000u;
     u64 written = 0, last_drawn = 0;
     pid_t loader = -1, lsass = -1, logon = -1;
     bool unwritten = false;
@@ -738,7 +740,7 @@ bool signalled(const char16_t* event) {
         }
         // What else changes within 6 ms, or half a refresh if the display is a fast one, is told together. Also while the window
         // manager flips: it is not the only one that wakes this thread.
-        if (!dirty.empty()) ::usleep(std::min(6000u, 500'000 / g_config.refresh_rate));
+        if (!dirty.empty()) ::usleep(std::min(batch_limit_us, 500'000 / g_config.refresh_rate));
         ev->wait(seen, display().theme == 2 || display().services == 2 || logon > 0 ? 10 : unwritten && path ? 50 : 250);
     }
 }
