@@ -65,7 +65,10 @@
     <string name="refresh_rate_auto_value">自动（%1$d Hz）</string>
     <string name="refresh_rate_hz">%1$d Hz</string>
     <string name="show_fps">显示实时 FPS 浮窗</string>
-    <string name="show_fps_about">在屏幕左上角显示实时帧率</string>
+    <string name="show_fps_about">显示来宾更新、宿主提交、上传和最长绘制时间，并非物理屏幕帧率。</string>
+    <string name="responsive_frames">低延迟帧传输（实验性）</string>
+    <string name="responsive_frames_about">将来宾画面更新合并时间从最多 6 毫秒缩短至最多 2 毫秒。可能增加 CPU 使用率，重启 Windows 生效。</string>
+    <string name="performance_measuring">正在测量来宾更新和宿主提交…</string>
     <string name="settings_performance">性能</string>
     <string name="aot_auto_compile">自动编译新增或变更的 32 位库和应用</string>
     <string name="aot_auto_compile_about">让 32 位应用启动更快。首次需要几分钟和最多 15 GB 存储空间</string>
