@@ -23,7 +23,7 @@
 
 ## CRONCH Labs community fork
 
-This is a GPL-3.0 community fork of WindySha's WinDroid, maintained by [CRONCH Labs / Kyle Hungerford (crabcakes97)](https://github.com/crabcakes97). All upstream history and credits remain intact. WinDroid is WindySha's original project; Everett's [PocketNT](https://github.com/everettjf/PocketNT) provides the original kernel foundation. Thank you to both developers and the upstream contributors.
+This is a GPL-3.0 community fork of WindySha's WinDroid, maintained by [CRONCH Labs / RomLord14495 (crabcakes97)](https://github.com/crabcakes97). All upstream history and credits remain intact. WinDroid is WindySha's original project; Everett's [PocketNT](https://github.com/everettjf/PocketNT) provides the original kernel foundation. Thank you to both developers and the upstream contributors.
 
 Our separate [QA branches](https://github.com/crabcakes97/WinDroid/branches) experiment with Android display scaling, safe-area input, haptics controls, more responsive frame pacing, public Downloads image retention and native guest landscape modes. See [our changelog](CHANGELOG.md#cronch-labs-fork) for the separate QA changes. The [CRONCH4 landscape QA branch](https://github.com/crabcakes97/WinDroid/tree/cronch-0.8.1-landscape-qa) contains the latest experiment; it is not part of main yet. The landscape experiment requests actual guest dimensions; Windows shell rotation and device FPS still require on-device testing. Original launcher artwork is unchanged; no Microsoft guest image is bundled.
 
