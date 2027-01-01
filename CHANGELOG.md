@@ -1,3 +1,9 @@
+## 0.8.1-cronch5-performance (QA)
+- Custom host memory reserve: automatic or 512–3072 MiB (capped at one third of physical RAM). The oldest eligible suspended guest apps are retired under pressure; existing swap-pressure protections stay active.
+- Quiet background translation: defer new background ARM32 AOT passes until the guest is hidden and Android reports memory headroom. Manual precompile remains available.
+- Preserve CRONCH4 landscape, frame mailbox, public Downloads image copy, original icon, and the upstream-compatible image pin. No Windows binary/image changes.
+- C++ host memory-policy tests cover valid and invalid input, automatic thresholds, physical-RAM cap, and pressure/swap behavior. Android build and device performance validation pending.
+
 # Changelog
 
 Versions before 0.7.3 were never published; they are listed so that the numbers make sense.
