@@ -1,4 +1,5 @@
 #include "budget.hpp"
+#include "memory_policy.hpp"
 
 #include <fcntl.h>
 #include <unistd.h>
@@ -40,7 +41,7 @@ constexpr u64 kFull = 500;       // a task: a process that was just made counts 
 constexpr u64 kIdle = 10000;     // for so long a helper has used no processor time before it is taken for idle
 constexpr u64 kLook = 3000;      // after the end of an app for want of memory, before the next one
 // The phone is short of memory when less than a tenth of it is available; the tenth counts as at least kLeast, at most kEnough:
-constexpr u64 kLeast = 512ull << 20, kEnough = 1536ull << 20;
+// The automatic thresholds and bounded custom reserve are in memory_policy.hpp.
 
 // These help an app for a moment and stay for minutes in case of more. They start anew when they are wanted.
 constexpr const char* kHelpers[] = {"backgroundTaskHost.exe", "smartscreen.exe"};
@@ -59,6 +60,7 @@ struct State {
     std::atomic<i32> children{0};
     std::atomic<i32> limit{kUsual};  // 0: none
     std::atomic<i32> keep{0};  // POCKETNT_SUSPENDED: so many apps may stay suspended, 0: all that there is memory for
+    std::atomic<u32> reserve_mib{0}; // 0 uses upstream automatic threshold
     Helper helpers[8];         // watch() looks at them. The lock of ke.hpp
 };
 State* g_state = nullptr;
@@ -242,8 +244,7 @@ bool end_helper() {
 // lot may still be "available" then, up to 30 % where it was measured: files that would have to be read again. So swap that is
 // nearly used up counts as well, but not alone: a phone with much memory may have it so all the time.
 bool short_of_memory(const PhoneMemory& m) {
-    if (!m.total || !m.available) return false;  // it does not say
-    return m.available < std::clamp(m.total / 10, kLeast, kEnough) || (m.swap_free < m.swap / 5 && m.available < m.total / 3);
+    return memory_policy::short_of_memory(m.total, m.available, m.swap, m.swap_free, state().reserve_mib.load());
 }
 
 // Without a cap: all stay until the phone is short of memory. Then the one suspended the longest time ago goes, and before
@@ -282,6 +283,7 @@ void init() {
     g_state = &state();
     if (const char* n = std::getenv("POCKETNT_PROCESSES")) g_state->limit = std::max(0, std::atoi(n));
     if (const char* n = std::getenv("POCKETNT_SUSPENDED")) g_state->keep = std::max(0, std::atoi(n));
+    g_state->reserve_mib = memory_policy::parse_reserve(std::getenv("POCKETNT_MEMORY_RESERVE_MIB"));
 }
 
 pid_t fork() {
