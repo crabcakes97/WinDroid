@@ -421,4 +421,11 @@
     <string name="image_downloads_saved">Windows image saved in Downloads/WinDroid.</string>
     <string name="image_downloads_no_space">Not enough space for a Downloads copy. Installing Windows normally.</string>
     <string name="image_downloads_failed">Could not save the Downloads copy. Installing Windows normally.</string>
+    <string name="memory_reserve_change">Android memory reserve</string>
+    <string name="memory_reserve_auto">Automatic (original policy)</string>
+    <string name="memory_reserve_mib">%1$d MiB reserved</string>
+    <string name="memory_reserve_about">Leave host memory available by retiring oldest suspended Windows apps earlier. Capped at one third of device RAM. This is not a virtual RAM assignment; active apps are not terminated by this setting. Applies on restart.</string>
+    <string name="memory_reserve_restart">Restart Windows to apply the memory reserve.</string>
+    <string name="quiet_background_aot">Quiet translation compilation</string>
+    <string name="quiet_background_aot_about">Start automatic background ARM32 compilation only when Windows is hidden and memory headroom is sufficient.</string>
 </resources>
