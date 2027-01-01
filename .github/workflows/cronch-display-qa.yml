@@ -1,17 +1,17 @@
 name: CRONCH display QA (no Windows image)
 on:
   push:
-    branches: [cronch-0.8.1-perf5-qa]
+    branches: [cronch-0.8.1-perf6-qa]
     paths: [".github/workflows/cronch-display-qa.yml"]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: cronch-0.8.1-perf5-qa
+  group: cronch-0.8.1-perf6-qa
   cancel-in-progress: false
 jobs:
   qa:
-    if: github.repository == 'crabcakes97/WinDroid' && github.ref == 'refs/heads/cronch-0.8.1-perf5-qa'
+    if: github.repository == 'crabcakes97/WinDroid' && github.ref == 'refs/heads/cronch-0.8.1-perf6-qa'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -41,6 +41,8 @@ jobs:
           java -jar "$RUNNER_TEMP/display-tests.jar"
           "$RUNNER_TEMP/kotlinc/bin/kotlinc" app/src/main/kotlin/run/w10m/app/FrameMailbox.kt app/probe/FrameMailboxTest.kt -include-runtime -d "$RUNNER_TEMP/frame-tests.jar"
           java -jar "$RUNNER_TEMP/frame-tests.jar"
+          "$RUNNER_TEMP/kotlinc/bin/kotlinc" app/src/main/kotlin/run/w10m/app/FramePerformance.kt app/probe/FramePerformanceTest.kt -include-runtime -d "$RUNNER_TEMP/performance-tests.jar"
+          java -jar "$RUNNER_TEMP/performance-tests.jar"
           g++ -std=c++20 -Wall -Wextra -Werror kernel/tests/memory_policy_host.cpp -o "$RUNNER_TEMP/memory-tests"
           "$RUNNER_TEMP/memory-tests"
           python3 scripts/check_tree.py
@@ -67,7 +69,7 @@ jobs:
           if unzip -Z1 "$APK" | grep -iE '\.w10p$'; then echo "::error::Guest image found"; exit 1; fi
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK" | tee out/certificate.txt
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$APK" | tee out/badging.txt
-          grep -F "package: name='run.w10m.app.cronch.perf5' versionCode='33' versionName='0.8.1-cronch5-performance'" out/badging.txt
+          grep -F "package: name='run.w10m.app.cronch.perf6' versionCode='34' versionName='0.8.1-cronch6-performance'" out/badging.txt
           cp "$APK" out/WinDroid-CRONCH-QA.apk
           (cd out && sha256sum WinDroid-CRONCH-QA.apk > SHA256SUMS.txt)
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump xmltree --file AndroidManifest.xml "$APK" > out/manifest.txt
