@@ -69,9 +69,19 @@ class Keys(private val main: Handler, private val frame: () -> Frame?, private v
 
     @Volatile private var shape = Shape(Session.WIDTH, Session.HEIGHT, false)
 
+    // Do not scan a live framebuffer on the socket reader for each damage event. One pending scan
+    // reads the latest frame on the UI thread, at most once per 33 ms.
+    private val scanPending = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val scan = Runnable {
+        scanPending.set(false)
+        frame()?.let(::look)
+    }
+
     /** On the link's thread: this part of the picture is new. */
     fun drawn(f: Frame, part: Rect?) {
-        if (part == null || part.bottom > f.height - HIGH * unit(f)) look(f)
+        if ((part == null || part.bottom > f.height - HIGH * unit(f)) && scanPending.compareAndSet(false, true)) {
+            if (!main.postDelayed(scan, 33)) scanPending.set(false)
+        }
     }
 
     private fun unit(f: Frame): Float {
@@ -101,6 +111,8 @@ class Keys(private val main: Handler, private val frame: () -> Frame?, private v
     /** There is no Windows any more. */
     fun gone() {
         main.removeCallbacks(again)
+        main.removeCallbacks(scan)
+        scanPending.set(false)
         seen = null
         place = null
         last = null

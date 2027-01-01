@@ -50,8 +50,15 @@ class MainActivity : Activity() {
     private lateinit var gear: Gear
     private lateinit var fpsBadge: TextView
     private lateinit var look: Look
-    @Volatile private var hudFrames = 0
-    @Volatile private var hudSinceNs = 0L
+    private val hudTick = object : Runnable {
+        override fun run() {
+            if (!screen.measurePerformance || !resumed || isDestroyed) return
+            val s = screen.performance.sample(System.nanoTime())
+            fpsBadge.text = "Guest %.1f/s · Host %.1f/s\nUpload %.1f ms · Max %.1f ms · Fail %d".format(
+                java.util.Locale.ROOT, s.updates, s.submitted, s.meanUploadMs, s.worstDrawMs, s.failures)
+            fpsBadge.postDelayed(this, 1000)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -103,7 +110,6 @@ class MainActivity : Activity() {
         session.onKeys = ::placeMenu
         session.onNewFrame = { f, part ->
             screen.show(f, part)
-            if (session.windows.showFps) countHudFrame()
         }
         session.frame?.let { screen.show(it) }
         session.onState = {
@@ -144,6 +150,7 @@ class MainActivity : Activity() {
     /** The app's own pages, in Windows' colours. */
     private fun pages() {
         look = Look(this)
+        if (::fpsBadge.isInitialized) fpsBadge.removeCallbacks(hudTick)
         root.removeViews(1, root.childCount - 1)
         val seen = ::gear.isInitialized && gear.known
         panel = Panel(this, look, session, ::pick, { startActivity(Intent(this, AppsActivity::class.java)) }) { settings(SettingsActivity.LOGS) }
@@ -321,6 +328,10 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        if (::fpsBadge.isInitialized) {
+            fpsBadge.removeCallbacks(hudTick)
+            screen.measurePerformance = false
+        }
         resumed = false
         gear.hide()
         updater.onActivityPaused(this)
@@ -351,30 +362,16 @@ class MainActivity : Activity() {
 
     private fun updateFpsHud() {
         if (!::fpsBadge.isInitialized) return
-        val show = session.windows.showFps && session.state == Session.State.Running
+        val show = resumed && session.windows.showFps && session.state == Session.State.Running
+        fpsBadge.removeCallbacks(hudTick)
+        screen.measurePerformance = show
         if (show) {
+            screen.performance.reset(System.nanoTime())
             fpsBadge.visibility = View.VISIBLE
-            if (fpsBadge.text.isEmpty()) fpsBadge.text = "${session.targetRefreshRate()} Hz"
+            fpsBadge.text = getString(R.string.performance_measuring)
+            fpsBadge.postDelayed(hudTick, 1000)
         } else {
             fpsBadge.visibility = View.GONE
-        }
-    }
-
-    private fun countHudFrame() {
-        val now = System.nanoTime()
-        if (hudSinceNs == 0L) {
-            hudSinceNs = now
-            hudFrames = 1
-            return
-        }
-        val n = ++hudFrames
-        val elapsed = now - hudSinceNs
-        if (elapsed >= 1_000_000_000L) {
-            val fps = n * 1e9 / elapsed
-            hudSinceNs = now
-            hudFrames = 0
-            val text = "%.1f FPS · %dHz".format(java.util.Locale.ROOT, fps, session.targetRefreshRate())
-            runOnUiThread { if (!isDestroyed && ::fpsBadge.isInitialized && session.windows.showFps) fpsBadge.text = text }
         }
     }
 
@@ -520,6 +517,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (::fpsBadge.isInitialized) fpsBadge.removeCallbacks(hudTick)
         super.onDestroy()
         if (!::session.isInitialized) return // there is another page
         updater.onActivityDestroyed(this)

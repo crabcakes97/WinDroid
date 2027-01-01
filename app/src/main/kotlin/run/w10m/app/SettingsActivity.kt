@@ -558,6 +558,7 @@ class SettingsActivity : Activity() {
             addView(look.text(13f, look.soft).apply { setText(R.string.guest_resolution_help) }, look.full(8))
             toggle(R.string.guest_vibration, R.string.guest_vibration_about, session.windows.guestVibration, session::setGuestVibration)
             heading(R.string.settings_performance)
+            toggle(R.string.responsive_frames, R.string.responsive_frames_about, session.windows.responsiveFrames) { session.windows.responsiveFrames = it }
             addView(memoryReserveValue, look.full(8))
             addView(look.button(R.string.memory_reserve_change) { showMemoryReservePicker() }, look.own(10))
             addView(look.text(13f, look.soft).apply { setText(R.string.memory_reserve_about) }, look.full(8))

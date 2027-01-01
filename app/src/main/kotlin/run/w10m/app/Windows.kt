@@ -79,6 +79,11 @@ class Windows(private val context: Context) {
         get() = choices.getBoolean("show_fps", false)
         set(on) = choices.edit().putBoolean("show_fps", on).apply()
 
+    /** Shorter guest damage batching interval, effective on the next boot. */
+    var responsiveFrames: Boolean
+        get() = choices.getBoolean("responsive_frames", false)
+        set(on) = choices.edit().putBoolean("responsive_frames", on).apply()
+
     var shareSensors: Boolean
         get() = choices.getBoolean("shareSensors", false)
         set(on) = choices.edit().putBoolean("shareSensors", on).apply()
@@ -976,7 +981,8 @@ class Windows(private val context: Context) {
             environment()["POCKETNT_SCREEN_SIZE"] = "${width}x$height"
             environment()["POCKETNT_REFRESH_RATE"] = "${refreshHz.coerceIn(30, 240)}"
             environment()["POCKETNT_LOG_LIMIT"] = "4000000"
-            if (showFps && verboseLog) environment()["POCKETNT_FLIPSTATS"] = "1"
+            if (showFps) environment()["POCKETNT_FLIPSTATS"] = "1"
+            if (responsiveFrames) environment()["POCKETNT_RESPONSIVE_FRAMES"] = "1"
             // Said in either case: a kernel that is older than the driver takes it for every program if nothing is said.
             environment()["POCKETNT_GPU"] = when {
                 !gpu || !gpuDriver() -> "0"

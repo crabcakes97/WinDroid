@@ -41,6 +41,8 @@ class Screen(context: Context) : SurfaceView(context), SurfaceHolder.Callback {
     private val renderTick = Choreographer.FrameCallback { draw() }
     private fun scheduleDraw() { handler.post { Choreographer.getInstance().postFrameCallback(renderTick) } }
     private val stats = Stats()
+    internal val performance = FramePerformance()
+    @Volatile var measurePerformance = false
 
     init {
         // Keep the backing surface at the active resolution so view resizes while the picture is still do not blur it.
@@ -67,6 +69,7 @@ class Screen(context: Context) : SurfaceView(context), SurfaceHolder.Callback {
     /** The frame is new, or this part of it has changed. From any thread; changes that come faster than the display are drawn once. */
     fun show(f: Frame, part: Rect? = null) {
         frame = f
+        if (measurePerformance) performance.updated()
         if (f.width != pendingWidth || f.height != pendingHeight) {
             pendingWidth = f.width
             pendingHeight = f.height
@@ -87,10 +90,13 @@ class Screen(context: Context) : SurfaceView(context), SurfaceHolder.Callback {
         val update = mailbox.take() ?: return
         val part = update.damage
         val f = update.frame
-        if (window == 0L) return
+        if (window == 0L) { mailbox.invalidate(); return }
         val began = System.nanoTime()
         val copying = Native.draw(window, f.memory, f.stride, f.width, f.height, part.left, part.top, part.right, part.bottom)
-        if (copying >= 0) stats.add(copying, System.nanoTime() - began)
+        val elapsed = System.nanoTime() - began
+        if (copying >= 0) stats.add(copying, elapsed)
+        else mailbox.invalidate()
+        if (measurePerformance) performance.drawn(copying, elapsed)
     }
 
     override fun surfaceCreated(h: SurfaceHolder) {
@@ -99,6 +105,7 @@ class Screen(context: Context) : SurfaceView(context), SurfaceHolder.Callback {
         handler.post {
             if (window != 0L) Native.close(window)
             window = Native.open(surface)
+            mailbox.invalidate()
             done.countDown()
         }
         done.await(2, TimeUnit.SECONDS)
