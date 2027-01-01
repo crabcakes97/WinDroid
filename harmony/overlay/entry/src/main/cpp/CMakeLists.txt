@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.20)
+project(winbridge LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+add_library(winbridge SHARED napi_init.cpp host_link.cpp capabilities.cpp)
+target_link_libraries(winbridge PUBLIC libace_napi.z.so)
+target_compile_options(winbridge PRIVATE -Wall -Wextra)

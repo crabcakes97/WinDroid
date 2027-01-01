@@ -1,0 +1,7 @@
+PASS: frame fd, stride, coalesced damage, sizing, touch, shutdown, short and missing descriptor
+ARM64: no (host build)
+Memory page bytes: 4096 (matches PocketNT)
+Anonymous RW mapping: available
+Local stream sockets: available
+Linux seccomp TRAP query: available (not proof of guest execution)
+Windows guest: not started. No guest binary is loaded.
